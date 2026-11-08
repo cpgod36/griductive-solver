@@ -1,0 +1,25 @@
+{
+  "name": "Sample 3x3",
+  "size": 3,
+  "initial": ["B2"],
+  "characters": [
+    {"cell": "A1", "name": "An", "occupation": "Cook", "status": "INNOCENT",
+     "clue": {"type": "EXACTLY", "k": 1, "region": {"type": "ROW", "row": 1}}},
+    {"cell": "B1", "name": "Bình", "occupation": "Clerk", "status": "CRIMINAL",
+     "clue": {"type": "AT_LEAST", "k": 2, "region": {"type": "COLUMN", "column": "B"}}},
+    {"cell": "C1", "name": "Châu", "occupation": "Guard", "status": "INNOCENT",
+     "clue": {"type": "DIFFERENT", "a": "C2", "b": "B1"}},
+    {"cell": "A2", "name": "Dũng", "occupation": "Farmer", "status": "CRIMINAL",
+     "clue": {"type": "PARITY", "parity": "ODD", "region": {"type": "COLUMN", "column": "A"}}},
+    {"cell": "B2", "name": "Giang", "occupation": "Painter", "status": "INNOCENT",
+     "clue": {"type": "EXACTLY", "k": 0, "region": {"type": "CELLS", "cells": ["A1", "C1"]}}},
+    {"cell": "C2", "name": "Hà", "occupation": "Teacher", "status": "INNOCENT",
+     "clue": {"type": "FACT", "cell": "A2", "status": "CRIMINAL"}},
+    {"cell": "A3", "name": "Khoa", "occupation": "Doctor", "status": "INNOCENT",
+     "clue": {"type": "AT_MOST", "k": 2, "region": {"type": "NEIGHBORS", "of": "A3"}}},
+    {"cell": "B3", "name": "Linh", "occupation": "Pilot", "status": "CRIMINAL",
+     "clue": {"type": "SAME", "a": "B3", "b": "C3"}},
+    {"cell": "C3", "name": "Minh", "occupation": "Baker", "status": "CRIMINAL",
+     "clue": {"type": "COMPARE", "left": {"type": "ROW", "row": 1}, "relation": "FEWER", "right": {"type": "ROW", "row": 3}}}
+  ]
+}

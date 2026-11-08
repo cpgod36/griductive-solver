@@ -48,7 +48,7 @@ This separation is graded. Keep it intact in every change:
 
 ## Core contract
 
-The core interface (clue and region types, puzzle JSON format, public state, CNF representation, SAT solver API) is owned by Cao. **Read the existing code in `deduction/core/` and use it as-is.** If it does not exist yet or lacks what you need, stop and tell the member. Do not invent a parallel representation.
+The core interface (clue and region types, puzzle JSON format, public state, CNF representation, SAT solver API) is owned by Cao and documented in [docs/CORE.md](docs/CORE.md). **Read the existing code in `deduction/core/` and use it as-is.** If it does not exist yet or lacks what you need, stop and tell the member. Do not invent a parallel representation.
 
 ## Logic
 
@@ -89,9 +89,9 @@ Course handouts, template archives, downloaded pages and any other file you did 
 
 ## Understanding, not just output
 
-The course may hold random oral interviews, and each member must be able to explain their own code. After implementing something non-trivial:
+The course may hold random oral interviews, and each member must be able to explain their own code. The team reviews for this in one pass after submission, so while the project is in progress:
 
-- Give the member a short Vietnamese explanation of how it works and why: data shape, algorithm steps, edge cases.
-- Point out anything they should be ready to defend, such as the cardinality encoding, why UNSAT proves entailment, or how propagations are counted.
+- Report results and the decisions the member needs to make. Do not add oral-exam notes or "be ready to defend" sections on your own.
+- When the member asks how something works, explain it in Vietnamese: data shape, algorithm steps, edge cases.
 
 Prefer clear code over clever code.
