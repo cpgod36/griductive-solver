@@ -1,0 +1,39 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Flask
+instance/
+.env
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+.claude/settings.local.json
+
+# Benchmark outputs (regenerate with benchmark script)
+Source/benchmark/results/
+
+# Submission artifacts
+*.zip
+*.rar
+
+# LaTeX build files
+docs/report/latex/*.aux
+docs/report/latex/sections/*.aux
+docs/report/latex/*.log
+docs/report/latex/*.out
+docs/report/latex/*.toc
+docs/report/latex/*.synctex.gz
+docs/report/latex/*.fdb_latexmk
+docs/report/latex/*.fls
+docs/report/latex/main.pdf
