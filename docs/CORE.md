@@ -11,7 +11,12 @@ state = engine.public_state()                     # thứ duy nhất Agent và G
 result = engine.submit_verdict("A1", Status.INNOCENT)
 ```
 
-Puzzle mẫu `Source/tests/fixtures/sample_3x3.json` có đủ 8 loại clue, đúng 1 nghiệm và giải được không cần đoán. Mọi người dùng puzzle này để bắt đầu.
+Hai puzzle mẫu 3×3 trong `Source/tests/fixtures/`, cả hai đều đúng 1 nghiệm và giải được không cần đoán (`tests/test_fixtures.py` kiểm tra bằng vét cạn):
+
+| File | Clue | Dùng khi |
+|---|---|---|
+| `sample_core_3x3.json` | Chỉ 6 loại cơ bản | Dùng ngay, vì encoder đã hỗ trợ đủ |
+| `sample_3x3.json` | Đủ 8 loại, có `PARITY` và `COMPARE` | Sau khi có 2 extension (mốc 17/11). Trước đó, lật tới A2 sẽ báo `NotImplementedError` |
 
 ---
 

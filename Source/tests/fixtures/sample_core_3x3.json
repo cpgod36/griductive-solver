@@ -1,0 +1,25 @@
+{
+  "name": "Sample core 3x3",
+  "size": 3,
+  "initial": ["B3"],
+  "characters": [
+    {"cell": "A1", "name": "Anh", "occupation": "Tailor", "status": "INNOCENT",
+     "clue": {"type": "DIFFERENT", "a": "A1", "b": "B1"}},
+    {"cell": "B1", "name": "Bảo", "occupation": "Driver", "status": "CRIMINAL",
+     "clue": {"type": "AT_MOST", "k": 1, "region": {"type": "ROW", "row": 1}}},
+    {"cell": "C1", "name": "Cúc", "occupation": "Florist", "status": "INNOCENT",
+     "clue": {"type": "FACT", "cell": "C2", "status": "INNOCENT"}},
+    {"cell": "A2", "name": "Duy", "occupation": "Mechanic", "status": "INNOCENT",
+     "clue": {"type": "EXACTLY", "k": 3, "region": {"type": "NEIGHBORS", "of": "A2"}}},
+    {"cell": "B2", "name": "Giao", "occupation": "Singer", "status": "CRIMINAL",
+     "clue": {"type": "SAME", "a": "A3", "b": "C3"}},
+    {"cell": "C2", "name": "Hải", "occupation": "Fisher", "status": "INNOCENT",
+     "clue": {"type": "AT_MOST", "k": 1, "region": {"type": "COLUMN", "column": "C"}}},
+    {"cell": "A3", "name": "Khánh", "occupation": "Banker", "status": "CRIMINAL",
+     "clue": {"type": "EXACTLY", "k": 2, "region": {"type": "ROW", "row": 3}}},
+    {"cell": "B3", "name": "Lan", "occupation": "Nurse", "status": "INNOCENT",
+     "clue": {"type": "EXACTLY", "k": 0, "region": {"type": "CELLS", "cells": ["A1", "A2"]}}},
+    {"cell": "C3", "name": "My", "occupation": "Writer", "status": "CRIMINAL",
+     "clue": {"type": "AT_LEAST", "k": 1, "region": {"type": "NEIGHBORS", "of": "C3"}}}
+  ]
+}
