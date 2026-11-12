@@ -8,7 +8,8 @@ Statistics are local to each solve call:
   at the root counts as zero because no branching assignment is abandoned.
 * runtime_seconds: elapsed wall time for the entire solve, in seconds.
 
-Search uses an explicit stack, so depth is not limited by Python recursion.
+Search uses recursive branching and backtracking, with at most one decision
+per variable along each path.
 """
 
 from time import perf_counter
@@ -38,14 +39,14 @@ class DpllSolver:
             for clause in cnf.clauses
             if not any(-literal in clause for literal in clause)
         ) + tuple((literal,) for literal in assumptions)
-        pending: list[tuple[tuple[Clause, ...], dict[int, bool], Literal | None]] = [
-            (clauses, {}, None)
-        ]
         decisions = propagations = backtracks = 0
-        model = None
 
-        while pending:
-            clauses, assignment, decision = pending.pop()
+        def search(
+            clauses: tuple[Clause, ...],
+            assignment: dict[int, bool],
+            decision: Literal | None = None,
+        ) -> dict[int, bool] | None:
+            nonlocal decisions, propagations, backtracks
             if decision is not None:
                 assignment[abs(decision)] = decision > 0
                 decisions += 1
@@ -55,16 +56,21 @@ class DpllSolver:
             if remaining is None:
                 if decision is not None:
                     backtracks += 1
-                continue
+                return None
             if not remaining:
-                model = {var: assignment.get(var, False) for var in range(1, cnf.num_vars + 1)}
-                break
+                return assignment
 
             variable = min(abs(literal) for clause in remaining for literal in clause)
-            # LIFO order visits True first; copies isolate sibling assignments.
-            pending.append((remaining, assignment.copy(), -variable))
-            pending.append((remaining, assignment, variable))
+            for literal in (variable, -variable):
+                # Each recursive branch owns its assignments, including forced ones.
+                result = search(remaining, assignment.copy(), literal)
+                if result is not None:
+                    return result
+            return None
 
+        model = search(clauses, {})
+        if model is not None:
+            model = {var: model.get(var, False) for var in range(1, cnf.num_vars + 1)}
         stats = SolverStats(decisions, propagations, backtracks, perf_counter() - started)
         return SatResult(SatStatus.SAT if model is not None else SatStatus.UNSAT, model, stats)
 

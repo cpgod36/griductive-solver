@@ -157,3 +157,29 @@ def test_encoder_knowledge_base_and_entailment_by_unsat():
     # The unrevealed second row remains unconstrained.
     assert solver.solve(cnf, (3,)).is_sat
     assert solver.solve(cnf, (-3,)).is_sat
+
+
+@pytest.mark.parametrize(
+    "cnf, assumptions, expected_model, expected_counts",
+    [
+        (CNF(3, 0, ((1,), (-1, 2), (-2, 3))), (),
+         {1: True, 2: True, 3: True}, (0, 3, 0)),
+        (CNF(2, 0, ((-1, 2), (-1, -2))), (),
+         {1: False, 2: False}, (2, 1, 1)),
+        (CNF(2, 0, ((1, 2), (-1, 2), (1, -2), (-1, -2))), (),
+         None, (2, 2, 2)),
+        (CNF(3, 0, ((-1, 2, 3), (-1, 2, -3), (-1, -2, 3), (-1, -2, -3))), (),
+         {1: False, 2: False, 3: False}, (4, 2, 2)),
+        (CNF(1, 1, ((-1, 2),)), (1, -1), None, (0, 1, 0)),
+    ],
+)
+def test_results_and_counts_match_previous_stack_solver(
+    cnf, assumptions, expected_model, expected_counts
+):
+    # Baselines captured before replacing the explicit stack with recursion.
+    # Runtime is intentionally excluded because wall time varies between calls.
+    result = DpllSolver().solve(cnf, assumptions)
+    assert result.status is (SatStatus.SAT if expected_model is not None else SatStatus.UNSAT)
+    assert result.model == expected_model
+    stats = result.stats
+    assert (stats.decisions, stats.propagations, stats.backtracks) == expected_counts
