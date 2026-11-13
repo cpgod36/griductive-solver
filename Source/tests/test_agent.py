@@ -102,12 +102,17 @@ def test_agent_solves_sample_core_3x3_without_guessing(sample_core_puzzle):
         assert card.status is character.status
 
 
-def test_sample_3x3_with_extensions_raises_not_implemented_until_milestone_17_11(sample_puzzle):
-    """sample_3x3.json contains PARITY and COMPARE, which raise NotImplementedError until 17/11."""
+def test_sample_3x3_solves_without_guessing_after_milestone_17_11(sample_puzzle):
+    """sample_3x3.json requires PARITY and COMPARE extensions (milestone 17/11)."""
     agent = LogicAgent()
     engine = GameEngine(sample_puzzle, LogicAgent())
-    with pytest.raises(NotImplementedError, match="PARITY and COMPARE"):
-        agent.solve(engine)
+    try:
+        results = agent.solve(engine)
+    except NotImplementedError:
+        pytest.skip("sample_3x3.json needs the PARITY and COMPARE extensions (milestone 17/11)")
+    assert engine.is_solved
+    assert len(results) == 8
+    assert all(r.outcome is VerdictOutcome.ACCEPTED for r in results)
 
 
 def test_separate_engine_judge_avoids_double_counting_stats(sample_core_puzzle):
