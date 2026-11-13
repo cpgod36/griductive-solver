@@ -1,0 +1,25 @@
+{
+  "name": "Station Blackout",
+  "size": 3,
+  "initial": ["A1", "C3"],
+  "characters": [
+    {"cell": "A1", "name": "An", "occupation": "Analyst", "status": "INNOCENT",
+     "clue": {"type": "FACT", "cell": "B1", "status": "CRIMINAL"}},
+    {"cell": "B1", "name": "Bình", "occupation": "Biologist", "status": "CRIMINAL",
+     "clue": {"type": "EXACTLY", "k": 1, "region": {"type": "ROW", "row": 1}}},
+    {"cell": "C1", "name": "Chi", "occupation": "Chemist", "status": "INNOCENT",
+     "clue": {"type": "DIFFERENT", "a": "C1", "b": "B2"}},
+    {"cell": "A2", "name": "Dũng", "occupation": "Designer", "status": "CRIMINAL",
+     "clue": {"type": "AT_MOST", "k": 1, "region": {"type": "COLUMN", "column": "A"}}},
+    {"cell": "B2", "name": "Hạnh", "occupation": "Geologist", "status": "CRIMINAL",
+     "clue": {"type": "EXACTLY", "k": 2, "region": {"type": "ROW", "row": 2}}},
+    {"cell": "C2", "name": "Hương", "occupation": "Hydrologist", "status": "INNOCENT",
+     "clue": {"type": "AT_MOST", "k": 1, "region": {"type": "ROW", "row": 3}}},
+    {"cell": "A3", "name": "Kiên", "occupation": "Kinematician", "status": "INNOCENT",
+     "clue": {"type": "SAME", "a": "A3", "b": "B3"}},
+    {"cell": "B3", "name": "Lam", "occupation": "Logician", "status": "INNOCENT",
+     "clue": {"type": "AT_LEAST", "k": 1, "region": {"type": "ROW", "row": 3}}},
+    {"cell": "C3", "name": "Mai", "occupation": "Machinist", "status": "CRIMINAL",
+     "clue": {"type": "FACT", "cell": "C2", "status": "INNOCENT"}}
+  ]
+}

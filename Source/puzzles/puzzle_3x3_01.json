@@ -1,0 +1,26 @@
+{
+  "name": "Museum Night Shift",
+  "size": 3,
+  "initial": ["A1"],
+  "characters": [
+    {"cell": "A1", "name": "An", "occupation": "Archivist", "status": "CRIMINAL",
+     "clue": {"type": "EXACTLY", "k": 1, "region": {"type": "ROW", "row": 1}}},
+    {"cell": "B1", "name": "Bình", "occupation": "Botanist", "status": "INNOCENT",
+     "clue": {"type": "SAME", "a": "B1", "b": "A2"}},
+    {"cell": "C1", "name": "Chi", "occupation": "Curator", "status": "INNOCENT",
+     "clue": {"type": "EXACTLY", "k": 2, "region": {"type": "COLUMN", "column": "A"}}},
+    {"cell": "A2", "name": "Dương", "occupation": "Driver", "status": "INNOCENT",
+     "clue": {"type": "DIFFERENT", "a": "A2", "b": "B2"}},
+    {"cell": "B2", "name": "Giang", "occupation": "Guard", "status": "CRIMINAL",
+     "clue": {"type": "EXACTLY", "k": 1, "region": {"type": "ROW", "row": 2}}},
+    {"cell": "C2", "name": "Hiền", "occupation": "Historian", "status": "INNOCENT",
+     "clue": {"type": "AT_MOST", "k": 1, "region": {"type": "COLUMN", "column": "B"}}},
+    {"cell": "A3", "name": "Khánh", "occupation": "Keeper", "status": "CRIMINAL",
+     "clue": {"type": "AT_LEAST", "k": 2, "region": {"type": "ROW", "row": 3}}},
+    {"cell": "B3", "name": "Lan", "occupation": "Librarian", "status": "INNOCENT",
+     "clue": {"type": "FACT", "cell": "C3", "status": "CRIMINAL"}},
+    {"cell": "C3", "name": "Minh", "occupation": "Mechanic", "status": "CRIMINAL",
+     "clue": {"type": "EXACTLY", "k": 3, "region": {"type": "NEIGHBORS", "of": "B2"}}}
+  ]
+}
+
