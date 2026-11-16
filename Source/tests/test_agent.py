@@ -23,7 +23,9 @@ from deduction.core import (
     load_puzzle,
     parse_puzzle,
 )
-from deduction.logic.agent import LogicAgent, cell_variable
+from deduction.logic.agent import LogicAgent
+from deduction.logic.dpll import DpllSolver
+from deduction.logic.encoder import encode_clue, variable_for_cell
 
 FIXTURES = Path(__file__).parent / "fixtures"
 PUZZLES_DIR = Path(__file__).parent.parent / "puzzles"
@@ -39,9 +41,9 @@ def test_agent_matches_verdict_judge_protocol():
     assert isinstance(agent, VerdictJudge)
 
 
-def test_cell_variable_is_one_based_row_major(sample_core_puzzle):
+def test_variable_for_cell_is_one_based_row_major(sample_core_puzzle):
     board = sample_core_puzzle.board
-    assert [cell_variable(board, cell) for cell in board.cells] == list(range(1, 10))
+    assert [variable_for_cell(cell, board) for cell in board.cells] == list(range(1, 10))
 
 
 def test_spec_section_3_4_two_variable_entailment():
@@ -237,28 +239,25 @@ def test_handwritten_3x3_puzzles_solve_without_guessing_and_have_unique_solution
     assert engine.is_solved, f"{puzzle_path.name} got stuck before solving"
     assert len(steps) == 9 - len(puzzle.initial)
 
-    # 2. Complete clue set + initial cards has a unique solution.
-    from deduction.logic.agent import _FallbackSatSolver
-    from deduction.logic.encoder import encode_clue
-
+    # 2. Complete clue set + initial cards has a unique solution checked with DpllSolver.
     clauses = []
     board = puzzle.board
     for cell in puzzle.initial:
         ch = puzzle.character(cell)
-        var = cell_variable(board, cell)
+        var = variable_for_cell(cell, board)
         clauses.append((var,) if ch.status is Status.CRIMINAL else (-var,))
     for ch in puzzle.characters:
         clauses.extend(encode_clue(ch.clue, board).clauses)
     full_kb = CNF(num_primary=9, num_auxiliary=0, clauses=tuple(clauses))
 
-    solver = _FallbackSatSolver()
+    solver = DpllSolver()
     sat_res = solver.solve(full_kb)
     assert sat_res.is_sat
     # Blocking the true assignment must be UNSAT (unique solution).
     blocking_clause = tuple(
-        -cell_variable(board, ch.cell)
+        -variable_for_cell(ch.cell, board)
         if ch.status is Status.CRIMINAL
-        else cell_variable(board, ch.cell)
+        else variable_for_cell(ch.cell, board)
         for ch in puzzle.characters
     )
     second_sol = solver.solve(
