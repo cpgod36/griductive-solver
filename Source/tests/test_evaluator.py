@@ -4,11 +4,16 @@ import pytest
 
 from deduction.core import (
     Board,
+    ColumnRegion,
+    CompareClue,
     CountClue,
     CountKind,
     DifferentClue,
     FactClue,
     InvalidCellError,
+    Parity,
+    ParityClue,
+    Relation,
     RowRegion,
     SameClue,
     Status,
@@ -42,6 +47,16 @@ ASSIGNMENT = {
         (CountClue(CountKind.AT_LEAST, 2, RowRegion(1)), False),
         (CountClue(CountKind.AT_MOST, 1, RowRegion(1)), True),
         (CountClue(CountKind.AT_MOST, 0, RowRegion(1)), False),
+        (ParityClue(Parity.ODD, RowRegion(1)), True),
+        (ParityClue(Parity.EVEN, RowRegion(1)), False),
+        (ParityClue(Parity.EVEN, RowRegion(2)), True),
+        (ParityClue(Parity.ODD, RowRegion(2)), False),
+        (CompareClue(RowRegion(1), Relation.FEWER, RowRegion(2)), True),
+        (CompareClue(RowRegion(1), Relation.MORE, RowRegion(2)), False),
+        (CompareClue(RowRegion(1), Relation.EQUAL, RowRegion(2)), False),
+        (CompareClue(ColumnRegion("A"), Relation.EQUAL, RowRegion(2)), True),
+        (CompareClue(RowRegion(1), Relation.EQUAL, RowRegion(1)), True),
+        (CompareClue(RowRegion(1), Relation.MORE, RowRegion(1)), False),
     ],
 )
 def test_direct_semantics_against_hand_checked_examples(clue, expected):
@@ -81,6 +96,11 @@ def test_evaluator_never_calls_encoder_or_knowledge_base(monkeypatch):
         SameClue("A1", "A2"),
         DifferentClue("A1", "B1"),
         *(CountClue(kind, 1, RowRegion(1)) for kind in CountKind),
+        ParityClue(Parity.ODD, RowRegion(1)),
+        ParityClue(Parity.EVEN, RowRegion(2)),
+        CompareClue(RowRegion(1), Relation.FEWER, RowRegion(2)),
+        CompareClue(RowRegion(2), Relation.MORE, RowRegion(1)),
+        CompareClue(ColumnRegion("A"), Relation.EQUAL, RowRegion(2)),
     ):
         assert evaluate_clue(clue, BOARD, ASSIGNMENT)
 

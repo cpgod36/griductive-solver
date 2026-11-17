@@ -191,14 +191,22 @@ def test_invalid_regions_are_rejected(region, error):
         CompareClue(RowRegion(1), Relation.MORE, RowRegion(2)),
     ],
 )
-def test_future_extensions_fail_explicitly_instead_of_being_ignored(clue):
-    with pytest.raises(NotImplementedError):
-        encode_clue(clue, BOARD)
-    with pytest.raises(NotImplementedError):
-        evaluate_clue(clue, BOARD, {})
+def test_extensions_are_encoded_and_included_in_public_knowledge(clue):
+    # The previous milestone rejected these templates explicitly. Now verify
+    # actual semantics, including the revealed owner's status, for all models.
     state = PublicState(3, (), (RevealedCard("A1", Status.INNOCENT, clue),))
-    with pytest.raises(NotImplementedError):
-        build_knowledge_base(state)
+    cnf = build_knowledge_base(state)
+    for bits in product((False, True), repeat=9):
+        assignment = {
+            cell: Status.CRIMINAL if bit else Status.INNOCENT
+            for cell, bit in zip(BOARD.cells, bits)
+        }
+        expected = not bits[0] and evaluate_clue(clue, BOARD, assignment)
+        actual = any(
+            satisfies(cnf, bits + auxiliary_bits)
+            for auxiliary_bits in product((False, True), repeat=cnf.num_auxiliary)
+        )
+        assert actual == expected
 
 
 def test_unknown_clue_type_is_rejected():
