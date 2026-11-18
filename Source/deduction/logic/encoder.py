@@ -1,8 +1,8 @@
-"""Automatic CNF encoding for the six core clue templates.
+"""Automatic CNF encoding for the six core templates, PARITY and COMPARE.
 
-Primary variable ids follow ``board.index(cell) + 1``. Counting clues use a
-combinatorial encoding, suitable for the small regions in this project, and
-allocate no auxiliary variables. PARITY and COMPARE belong to the next milestone.
+Primary variable ids follow ``board.index(cell) + 1``. Counting and comparison
+clues use a direct combinatorial encoding. Parity uses a linear XOR chain with
+auxiliary variables, allocated separately for each clue in a knowledge base.
 """
 
 from __future__ import annotations
@@ -24,10 +24,12 @@ from deduction.core import (
     FactClue,
     InvalidRegionError,
     NeighborsRegion,
+    Parity,
     ParityClue,
     PublicState,
     PuzzleFormatError,
     Region,
+    Relation,
     RowRegion,
     SameClue,
     Status,
@@ -60,11 +62,10 @@ def _validate_region(region: Region, board: Board) -> tuple[CellId, ...]:
 
 
 def validate_clue(clue: Clue, board: Board) -> None:
-    """Validate one core clue before encoding.
+    """Validate a core or extension clue before encoding.
 
     Invalid fields raise ``PuzzleFormatError``; invalid cells and regions keep
-    the core's ``InvalidCellError`` and ``InvalidRegionError``. Extensions raise
-    ``NotImplementedError`` until their encoding is implemented.
+    the core's ``InvalidCellError`` and ``InvalidRegionError``.
     """
     if isinstance(clue, FactClue):
         board.index(clue.cell)
@@ -83,33 +84,107 @@ def validate_clue(clue: Clue, board: Board) -> None:
             raise PuzzleFormatError("count k must be an integer")
         if not 0 <= clue.k <= len(cells):
             raise PuzzleFormatError(f"count k must be in 0..{len(cells)}, got {clue.k}")
-    elif isinstance(clue, (ParityClue, CompareClue)):
-        raise NotImplementedError("PARITY and COMPARE are not implemented yet")
+    elif isinstance(clue, ParityClue):
+        if not isinstance(clue.parity, Parity):
+            raise PuzzleFormatError("parity must be a Parity value")
+        _validate_region(clue.region, board)
+    elif isinstance(clue, CompareClue):
+        if not isinstance(clue.relation, Relation):
+            raise PuzzleFormatError("comparison relation must be a Relation value")
+        _validate_region(clue.left, board)
+        _validate_region(clue.right, board)
     else:
         raise TypeError(f"unsupported clue type: {type(clue).__name__}")
 
 
-def _at_most(variables: tuple[int, ...], k: int) -> tuple[Clause, ...]:
-    # No group of k + 1 variables may be entirely true. When k == n, there
-    # are no such groups and the conjunction is true (no clauses).
+def _at_most(literals: tuple[int, ...], k: int) -> tuple[Clause, ...]:
+    """Count true literals, allowing negative literals and impossible bounds."""
+    if k < 0:
+        return ((),)  # False: even zero true literals exceeds a negative bound.
+    if k >= len(literals):
+        return ()
+    # No group of k + 1 literals may be entirely true.
     return tuple(
-        tuple(-variable for variable in group)
-        for group in combinations(variables, k + 1)
+        tuple(-literal for literal in group)
+        for group in combinations(literals, k + 1)
     )
 
 
-def _at_least(variables: tuple[int, ...], k: int) -> tuple[Clause, ...]:
-    # No group of n - k + 1 variables may be entirely false. For k == 0,
-    # there are no such groups and no clauses are needed.
-    return tuple(combinations(variables, len(variables) - k + 1))
+def _at_least(literals: tuple[int, ...], k: int) -> tuple[Clause, ...]:
+    if k <= 0:
+        return ()
+    if k > len(literals):
+        return ((),)
+    # No group of n - k + 1 literals may be entirely false.
+    return tuple(combinations(literals, len(literals) - k + 1))
 
 
-def encode_clue(clue: Clue, board: Board) -> CNF:
-    """Encode a validated core clue; the result always has N squared primaries.
+def _encode_parity(
+    variables: tuple[int, ...],
+    parity: Parity,
+    next_auxiliary: int,
+) -> tuple[tuple[Clause, ...], int]:
+    """Encode parity with n - 2 auxiliary prefix XORs when n >= 2.
 
-    All six core templates use only primary variables, so independently encoded
-    clues can be combined by concatenating their clauses. Clause order is stable.
+    Each prefix is defined by an equivalence, so every satisfying primary
+    assignment has exactly one extension to auxiliary variables.
     """
+    if not variables:
+        return (() if parity is Parity.EVEN else ((),)), next_auxiliary
+    if len(variables) == 1:
+        literal = variables[0] if parity is Parity.ODD else -variables[0]
+        return ((literal,),), next_auxiliary
+
+    clauses: list[Clause] = []
+    prefix = variables[0]
+    for variable in variables[1:-1]:
+        auxiliary = next_auxiliary
+        next_auxiliary += 1
+        # auxiliary <-> (prefix XOR variable).
+        clauses.extend(
+            (
+                (prefix, variable, -auxiliary),
+                (-prefix, -variable, -auxiliary),
+                (prefix, -variable, auxiliary),
+                (-prefix, variable, auxiliary),
+            )
+        )
+        prefix = auxiliary
+    last = variables[-1]
+    if parity is Parity.ODD:
+        clauses.extend(((prefix, last), (-prefix, -last)))
+    else:
+        clauses.extend(((-prefix, last), (prefix, -last)))
+    return tuple(clauses), next_auxiliary
+
+
+def _encode_compare(clue: CompareClue, board: Board) -> tuple[Clause, ...]:
+    """Cancel shared cells, then compare counts through signed cardinality.
+
+    Let A = left minus right and B = right minus left. For the literals
+    (C_a for a in A) and (NOT C_b for b in B), the true-literal count is
+    count(A) - count(B) + len(B). Compare it with len(B).
+    """
+    left = clue.left.resolve(board)
+    right = clue.right.resolve(board)
+    shared = set(left) & set(right)
+    left_only = tuple(variable_for_cell(cell, board) for cell in left if cell not in shared)
+    right_only = tuple(variable_for_cell(cell, board) for cell in right if cell not in shared)
+    literals = left_only + tuple(-variable for variable in right_only)
+    threshold = len(right_only)
+    if clue.relation is Relation.MORE:
+        return _at_least(literals, threshold + 1)
+    if clue.relation is Relation.FEWER:
+        return _at_most(literals, threshold - 1)
+    return _at_least(literals, threshold) + _at_most(literals, threshold)
+
+
+def _encode_clue(
+    clue: Clue,
+    board: Board,
+    next_auxiliary: int,
+) -> tuple[tuple[Clause, ...], int]:
+    """Encode using a caller-owned auxiliary counter, without global state."""
     validate_clue(clue, board)
     clauses: tuple[Clause, ...]
     if isinstance(clue, FactClue):
@@ -132,29 +207,53 @@ def encode_clue(clue: Clue, board: Board) -> CNF:
             clauses = _at_most(variables, clue.k)
         else:
             clauses = _at_least(variables, clue.k) + _at_most(variables, clue.k)
+    elif isinstance(clue, ParityClue):
+        variables = tuple(variable_for_cell(cell, board) for cell in clue.region.resolve(board))
+        return _encode_parity(variables, clue.parity, next_auxiliary)
+    elif isinstance(clue, CompareClue):
+        clauses = _encode_compare(clue, board)
     else:
-        # validate_clue rejects unsupported templates before any formula is built.
         raise TypeError(f"unsupported clue type: {type(clue).__name__}")
-    return CNF(num_primary=board.size * board.size, num_auxiliary=0, clauses=clauses)
+    return clauses, next_auxiliary
+
+
+def encode_clue(clue: Clue, board: Board) -> CNF:
+    """Encode one clue, allocating any auxiliaries immediately after primaries.
+
+    Clause order and variable allocation are deterministic. Use
+    ``build_knowledge_base`` to combine public clues: blindly concatenating
+    standalone CNFs may reuse the same auxiliary ids for different clues.
+    """
+    num_primary = board.size * board.size
+    clauses, next_auxiliary = _encode_clue(clue, board, num_primary + 1)
+    return CNF(
+        num_primary=num_primary,
+        num_auxiliary=next_auxiliary - num_primary - 1,
+        clauses=clauses,
+    )
 
 
 def build_knowledge_base(state: PublicState) -> CNF:
     """Encode only revealed clues and statuses, including the initial face-up cards.
 
     No complete puzzle or hidden data is accepted. Contradictory public facts
-    remain contradictory clauses for the SAT solver to detect.
+    remain contradictory clauses for the SAT solver to detect. Auxiliary ids
+    are shared across the build, but each clue receives its own fresh range.
     """
     board = state.board
+    num_primary = board.size * board.size
+    next_auxiliary = num_primary + 1
     clauses: list[Clause] = []
     for card in state.revealed:
         variable = variable_for_cell(card.cell, board)
         if not isinstance(card.status, Status):
             raise PuzzleFormatError("revealed status must be a Status value")
-        clauses.extend(encode_clue(card.clue, board).clauses)
+        clue_clauses, next_auxiliary = _encode_clue(card.clue, board, next_auxiliary)
+        clauses.extend(clue_clauses)
         literal = variable if card.status is Status.CRIMINAL else -variable
         clauses.append((literal,))
     return CNF(
-        num_primary=board.size * board.size,
-        num_auxiliary=0,
+        num_primary=num_primary,
+        num_auxiliary=next_auxiliary - num_primary - 1,
         clauses=tuple(clauses),
     )
