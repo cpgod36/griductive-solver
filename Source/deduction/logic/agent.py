@@ -1,4 +1,4 @@
-"""The Deductive Logic Agent: entailment classification and no-guess deduction loop.
+"""The Deductive Logic Agent: entailment classification, deduction loop, trace and hint.
 
 The agent operates strictly on ``PublicState`` and never inspects hidden puzzle
 solutions or unrevealed clues. Every verdict is backed by an unsatisfiability
@@ -7,31 +7,208 @@ proof of its negation under the current public knowledge base ``KB_t``.
 
 from __future__ import annotations
 
-from typing import Callable, Sequence
+from dataclasses import dataclass
+from enum import Enum
+from typing import Any, Callable, Sequence
 
 from deduction.core import (
     CellId,
     Classification,
+    Clue,
     CNF,
     GameEngine,
     InvalidCellError,
     Literal,
     PublicState,
+    RevealedCard,
     SatResult,
     SatSolver,
     SatStatus,
     SolverStats,
     Status,
+    VerdictOutcome,
     VerdictResult,
 )
 from .dpll import DpllSolver
 from .encoder import build_knowledge_base, variable_for_cell
 
+__all__ = [
+    "KnowledgeBaseBuilder",
+    "LogicAgent",
+    "TraceStatus",
+    "SatQueryRecord",
+    "DeductionStep",
+    "DeductionTrace",
+    "Hint",
+]
+
 KnowledgeBaseBuilder = Callable[[PublicState], CNF]
 
 
+def _stats_to_dict(stats: SolverStats) -> dict[str, Any]:
+    return {
+        "decisions": stats.decisions,
+        "propagations": stats.propagations,
+        "backtracks": stats.backtracks,
+        "runtime_seconds": stats.runtime_seconds,
+    }
+
+
+def _sum_stats(queries: Sequence[SatQueryRecord]) -> SolverStats:
+    total = SolverStats()
+    for query in queries:
+        total = total + query.stats
+    return total
+
+
+class TraceStatus(str, Enum):
+    """Why a deduction run stopped.
+
+    - ``SOLVED``: every card is face-up.
+    - ``STUCK``: ``KB_t`` is consistent but no face-down cell is forced.
+    - ``INCONSISTENT``: ``KB_t`` is UNSAT, so no sound verdict exists.
+    - ``REJECTED``: the agent proved a verdict but the engine refused it; the
+      engine's reason is kept in ``DeductionTrace.rejected_outcome``.
+    """
+
+    SOLVED = "SOLVED"
+    STUCK = "STUCK"
+    INCONSISTENT = "INCONSISTENT"
+    REJECTED = "REJECTED"
+
+
+@dataclass(frozen=True)
+class SatQueryRecord:
+    """One SAT call: is ``KB_t`` plus ``cell = assumed_status`` satisfiable?"""
+
+    cell: CellId
+    assumed_status: Status
+    result_status: SatStatus
+    stats: SolverStats = SolverStats()
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "cell": self.cell,
+            "assumed_status": self.assumed_status.value,
+            "result_status": self.result_status.value,
+            "stats": _stats_to_dict(self.stats),
+        }
+
+
+@dataclass(frozen=True)
+class DeductionStep:
+    """One accepted forced verdict in a play-through."""
+
+    step_number: int  # 1-based.
+    active_clues: tuple[CellId, ...]  # Host cells of clues face-up before this step.
+    sat_queries: tuple[SatQueryRecord, ...]  # Row-major, up to the forced cell.
+    cell: CellId
+    status: Status
+    revealed_card: RevealedCard
+    verdict_result: VerdictResult
+
+    @property
+    def verdict(self) -> tuple[CellId, Status]:
+        return (self.cell, self.status)
+
+    @property
+    def newly_revealed_clue(self) -> Clue:
+        return self.revealed_card.clue
+
+    @property
+    def stats(self) -> SolverStats:
+        return _sum_stats(self.sat_queries)
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "step_number": self.step_number,
+            "active_clues": list(self.active_clues),
+            "sat_queries": [query.to_dict() for query in self.sat_queries],
+            "verdict": {"cell": self.cell, "status": self.status.value},
+            "newly_revealed_clue": self.newly_revealed_clue.to_dict(),
+            "stats": _stats_to_dict(self.stats),
+        }
+
+
+@dataclass(frozen=True)
+class DeductionTrace:
+    """Chronological record of a deduction run and why it stopped.
+
+    ``final_queries`` holds the SAT calls of the last, unsuccessful attempt
+    (empty when ``SOLVED``). They are the evidence for ``STUCK`` or
+    ``INCONSISTENT`` and are included in ``total_stats`` and ``total_sat_calls``.
+    """
+
+    steps: tuple[DeductionStep, ...]
+    initial_cards: tuple[CellId, ...]
+    status: TraceStatus
+    final_queries: tuple[SatQueryRecord, ...] = ()
+    rejected_outcome: VerdictOutcome | None = None  # Set only when ``REJECTED``.
+
+    @property
+    def is_solved(self) -> bool:
+        return self.status is TraceStatus.SOLVED
+
+    @property
+    def num_steps(self) -> int:
+        return len(self.steps)
+
+    @property
+    def total_sat_calls(self) -> int:
+        return sum(len(step.sat_queries) for step in self.steps) + len(self.final_queries)
+
+    @property
+    def total_stats(self) -> SolverStats:
+        total = _sum_stats(self.final_queries)
+        for step in self.steps:
+            total = total + step.stats
+        return total
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "status": self.status.value,
+            "rejected_outcome": self.rejected_outcome.value if self.rejected_outcome else None,
+            "initial_cards": list(self.initial_cards),
+            "num_steps": self.num_steps,
+            "steps": [step.to_dict() for step in self.steps],
+            "final_queries": [query.to_dict() for query in self.final_queries],
+            "total_sat_calls": self.total_sat_calls,
+            "total_stats": _stats_to_dict(self.total_stats),
+        }
+
+
+@dataclass(frozen=True)
+class Hint:
+    """The next forced verdict and a minimal set of revealed clues that entail it."""
+
+    cell: CellId
+    status: Status
+    supporting_clues: tuple[CellId, ...]  # Host cells of the necessary clues.
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "cell": self.cell,
+            "status": self.status.value,
+            "supporting_clues": list(self.supporting_clues),
+        }
+
+
+@dataclass(frozen=True)
+class _Attempt:
+    """Outcome of one deduction attempt, used internally by the trace loop."""
+
+    queries: tuple[SatQueryRecord, ...]
+    status: TraceStatus
+    result: VerdictResult | None = None
+
+
 class LogicAgent:
-    """Deductive agent that classifies cells by entailment and never guesses."""
+    """Deductive agent that classifies cells by entailment and never guesses.
+
+    ``stats`` and ``sat_calls`` accumulate over every SAT call this instance
+    makes, including those made by ``hint``. Use a separate instance (or
+    ``reset_stats``) when measuring a single run.
+    """
 
     def __init__(
         self,
@@ -127,14 +304,148 @@ class LogicAgent:
                 return cell, Status.INNOCENT
         return None
 
-    def step(self, engine: GameEngine) -> VerdictResult | None:
-        """Perform one forced deduction step on ``engine``, or return ``None`` if stuck."""
-        state = engine.public_state()
+    # ------------------------------------------------------------------ hint
+
+    def _kb_with_clue_subset(
+        self, state: PublicState, clue_cards: Sequence[RevealedCard]
+    ) -> CNF:
+        """``KB`` from the clues of ``clue_cards`` plus the status of every revealed card.
+
+        Dropping a clue must not drop the proved status of its card, since that
+        status is a verdict already in ``KB_t``.
+        """
+        kb = self._kb_builder(
+            PublicState(size=state.size, characters=state.characters, revealed=tuple(clue_cards))
+        )
+        kept = {card.cell for card in clue_cards}
+        board = state.board
+        status_units = tuple(
+            (variable_for_cell(card.cell, board) * (1 if card.status is Status.CRIMINAL else -1),)
+            for card in state.revealed
+            if card.cell not in kept
+        )
+        return CNF(
+            num_primary=kb.num_primary,
+            num_auxiliary=kb.num_auxiliary,
+            clauses=kb.clauses + status_units,
+        )
+
+    def hint(self, state: PublicState) -> Hint | None:
+        """Return the next forced verdict with a minimal set of supporting clues.
+
+        The target is ``next_forced_verdict(state)``. Each revealed clue is then
+        dropped in turn; if the target is still forced the same way without it,
+        it stays dropped, otherwise it is necessary and kept. Entailment is
+        monotone, so every kept clue is necessary given the others.
+
+        Uses only ``state``. Returns ``None`` when solved, stuck or inconsistent.
+        """
         forced = self.next_forced_verdict(state)
         if forced is None:
             return None
+
         cell, status = forced
-        return engine.submit_verdict(cell, status)
+        expected = Classification(status.value)
+        var = variable_for_cell(cell, state.board)
+
+        kept = list(state.revealed)
+        for candidate in state.revealed:
+            trial = [card for card in kept if card.cell != candidate.cell]
+            if self.classify_cnf(self._kb_with_clue_subset(state, trial), var) is expected:
+                kept = trial
+
+        return Hint(cell, status, tuple(card.cell for card in kept))
+
+    # ----------------------------------------------------------------- trace
+
+    def _attempt(self, engine: GameEngine) -> _Attempt:
+        """Look for the first forced cell, submit it, and record every SAT query."""
+        state = engine.public_state()
+        if state.is_solved:
+            return _Attempt(queries=(), status=TraceStatus.SOLVED)
+
+        kb = self._kb_builder(state)
+        board = state.board
+        queries: list[SatQueryRecord] = []
+
+        for cell in state.unresolved:
+            var = variable_for_cell(cell, board)
+            refuted: dict[Status, bool] = {}
+            for assumed, literal in ((Status.INNOCENT, -var), (Status.CRIMINAL, var)):
+                result = self._query_sat(kb, assumptions=(literal,))
+                queries.append(SatQueryRecord(cell, assumed, result.status, result.stats))
+                refuted[assumed] = not result.is_sat
+
+            if refuted[Status.INNOCENT] and refuted[Status.CRIMINAL]:
+                return _Attempt(tuple(queries), TraceStatus.INCONSISTENT)
+            if refuted[Status.INNOCENT] or refuted[Status.CRIMINAL]:
+                status = Status.CRIMINAL if refuted[Status.INNOCENT] else Status.INNOCENT
+                verdict = engine.submit_verdict(cell, status)
+                if not verdict.accepted:
+                    return _Attempt(tuple(queries), TraceStatus.REJECTED, verdict)
+                next_status = TraceStatus.SOLVED if engine.is_solved else TraceStatus.STUCK
+                return _Attempt(tuple(queries), next_status, verdict)
+
+        return _Attempt(tuple(queries), TraceStatus.STUCK)
+
+    def step_with_trace(
+        self, engine: GameEngine, step_number: int = 1
+    ) -> tuple[VerdictResult | None, DeductionStep | None]:
+        """Perform one forced deduction step, recording active clues and SAT queries.
+
+        Returns ``(None, None)`` when no verdict was submitted and
+        ``(result, None)`` when the engine rejected the verdict.
+        """
+        active_clues = tuple(card.cell for card in engine.public_state().revealed)
+        attempt = self._attempt(engine)
+        result = attempt.result
+        if result is None or not result.accepted or result.card is None:
+            return result, None
+        card = result.card
+        return result, DeductionStep(
+            step_number=step_number,
+            active_clues=active_clues,
+            sat_queries=attempt.queries,
+            cell=card.cell,
+            status=card.status,
+            revealed_card=card,
+            verdict_result=result,
+        )
+
+    def step(self, engine: GameEngine) -> VerdictResult | None:
+        """Perform one forced deduction step on ``engine``, or return ``None`` if stuck."""
+        result, _ = self.step_with_trace(engine)
+        return result
+
+    def solve_with_trace(self, engine: GameEngine) -> DeductionTrace:
+        """Run the no-guess deduction loop and return its full trace."""
+        initial_cards = tuple(card.cell for card in engine.public_state().revealed)
+        steps: list[DeductionStep] = []
+
+        while True:
+            active_clues = tuple(card.cell for card in engine.public_state().revealed)
+            attempt = self._attempt(engine)
+            result = attempt.result
+            if result is None or not result.accepted or result.card is None:
+                return DeductionTrace(
+                    steps=tuple(steps),
+                    initial_cards=initial_cards,
+                    status=attempt.status,
+                    final_queries=attempt.queries,
+                    rejected_outcome=result.outcome if result is not None else None,
+                )
+            card = result.card
+            steps.append(
+                DeductionStep(
+                    step_number=len(steps) + 1,
+                    active_clues=active_clues,
+                    sat_queries=attempt.queries,
+                    cell=card.cell,
+                    status=card.status,
+                    revealed_card=card,
+                    verdict_result=result,
+                )
+            )
 
     def solve(self, engine: GameEngine) -> list[VerdictResult]:
         """Run the deduction loop until the puzzle is solved or no forced move exists.
@@ -142,10 +453,4 @@ class LogicAgent:
         Never guesses: stops immediately when every remaining face-down cell is
         ``UNKNOWN`` or when ``INCONSISTENT`` is detected.
         """
-        steps: list[VerdictResult] = []
-        while not engine.is_solved:
-            result = self.step(engine)
-            if result is None or not result.accepted:
-                break
-            steps.append(result)
-        return steps
+        return [step.verdict_result for step in self.solve_with_trace(engine).steps]

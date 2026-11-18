@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import pytest
@@ -17,13 +18,22 @@ from deduction.core import (
     PublicState,
     Puzzle,
     RevealedCard,
+    SameClue,
+    SatStatus,
     Status,
     VerdictJudge,
     VerdictOutcome,
     load_puzzle,
     parse_puzzle,
 )
-from deduction.logic.agent import LogicAgent
+from deduction.logic.agent import (
+    DeductionStep,
+    DeductionTrace,
+    Hint,
+    LogicAgent,
+    SatQueryRecord,
+    TraceStatus,
+)
 from deduction.logic.dpll import DpllSolver
 from deduction.logic.encoder import encode_clue, variable_for_cell
 
@@ -105,13 +115,10 @@ def test_agent_solves_sample_core_3x3_without_guessing(sample_core_puzzle):
 
 
 def test_sample_3x3_solves_without_guessing_after_milestone_17_11(sample_puzzle):
-    """sample_3x3.json requires PARITY and COMPARE extensions (milestone 17/11)."""
+    """sample_3x3.json uses the PARITY and COMPARE extensions."""
     agent = LogicAgent()
     engine = GameEngine(sample_puzzle, LogicAgent())
-    try:
-        results = agent.solve(engine)
-    except NotImplementedError:
-        pytest.skip("sample_3x3.json needs the PARITY and COMPARE extensions (milestone 17/11)")
+    results = agent.solve(engine)
     assert engine.is_solved
     assert len(results) == 8
     assert all(r.outcome is VerdictOutcome.ACCEPTED for r in results)
@@ -264,3 +271,260 @@ def test_handwritten_3x3_puzzles_solve_without_guessing_and_have_unique_solution
         CNF(num_primary=9, num_auxiliary=0, clauses=full_kb.clauses + (blocking_clause,))
     )
     assert not second_sol.is_sat, f"{puzzle_path.name} has more than one solution"
+
+
+
+# --------------------------------------------------------------------------- trace
+
+
+class _AlwaysUnknownJudge:
+    """Engine judge that never proves anything, so every verdict is rejected."""
+
+    def classify(self, state: PublicState, cell: str) -> Classification:
+        return Classification.UNKNOWN
+
+
+def _stuck_sample(sample_data) -> Puzzle:
+    for entry in sample_data["characters"]:
+        if entry["cell"] == "B2":
+            entry["clue"] = {"type": "SAME", "a": "A1", "b": "C1"}
+    return parse_puzzle(sample_data)
+
+
+def test_trace_of_sample_core_3x3_has_right_steps_and_flip_order(sample_core_puzzle):
+    engine = GameEngine(sample_core_puzzle, LogicAgent())
+    trace = LogicAgent().solve_with_trace(engine)
+
+    assert isinstance(trace, DeductionTrace)
+    assert trace.status is TraceStatus.SOLVED
+    assert trace.is_solved
+    assert trace.rejected_outcome is None
+    assert trace.final_queries == ()
+    assert trace.initial_cards == ("B3",)
+    assert trace.num_steps == 8
+    assert [step.cell for step in trace.steps] == [
+        "A1", "B1", "C1", "A2", "B2", "C2", "A3", "C3",
+    ]
+
+    for i, step in enumerate(trace.steps):
+        assert isinstance(step, DeductionStep)
+        assert step.step_number == i + 1
+        # Active clues are the cards face-up before the step, in reveal order.
+        assert step.active_clues == ("B3",) + tuple(s.cell for s in trace.steps[:i])
+        assert step.verdict == (step.cell, step.status)
+        assert step.newly_revealed_clue == step.revealed_card.clue
+        assert step.verdict_result.accepted
+
+        # Queries come in (INNOCENT, CRIMINAL) pairs, row-major, ending on the forced cell.
+        assert len(step.sat_queries) % 2 == 0
+        assert all(isinstance(q, SatQueryRecord) for q in step.sat_queries)
+        assert [q.assumed_status for q in step.sat_queries[-2:]] == [
+            Status.INNOCENT, Status.CRIMINAL,
+        ]
+        assert step.sat_queries[-1].cell == step.cell
+        refuted = Status.INNOCENT if step.status is Status.CRIMINAL else Status.CRIMINAL
+        last_pair = {q.assumed_status: q.result_status for q in step.sat_queries[-2:]}
+        assert last_pair[refuted] is SatStatus.UNSAT
+        for q in step.sat_queries[:-2]:
+            assert q.result_status is SatStatus.SAT  # Earlier cells were UNKNOWN.
+
+    assert trace.total_sat_calls == sum(len(s.sat_queries) for s in trace.steps)
+    assert trace.total_stats.propagations > 0
+
+
+def test_trace_to_dict_is_json_serializable(sample_core_puzzle):
+    engine = GameEngine(sample_core_puzzle, LogicAgent())
+    trace = LogicAgent().solve_with_trace(engine)
+
+    data = json.loads(json.dumps(trace.to_dict()))
+
+    assert data["status"] == "SOLVED"
+    assert data["rejected_outcome"] is None
+    assert data["initial_cards"] == ["B3"]
+    assert data["num_steps"] == 8
+    assert data["final_queries"] == []
+    assert data["total_sat_calls"] == trace.total_sat_calls
+    assert set(data["total_stats"]) == {"decisions", "propagations", "backtracks", "runtime_seconds"}
+
+    step0 = data["steps"][0]
+    assert set(step0) == {
+        "step_number", "active_clues", "sat_queries", "verdict", "newly_revealed_clue", "stats",
+    }
+    assert step0["step_number"] == 1
+    assert step0["active_clues"] == ["B3"]
+    assert step0["verdict"] == {"cell": "A1", "status": "INNOCENT"}
+    assert step0["newly_revealed_clue"] == trace.steps[0].newly_revealed_clue.to_dict()
+    assert set(step0["sat_queries"][0]) == {"cell", "assumed_status", "result_status", "stats"}
+
+
+def test_step_with_trace_single_step(sample_core_puzzle):
+    engine = GameEngine(sample_core_puzzle, LogicAgent())
+
+    result, step = LogicAgent().step_with_trace(engine, step_number=1)
+
+    assert result is not None and result.accepted
+    assert step is not None
+    assert step.step_number == 1
+    assert step.active_clues == ("B3",)
+    assert step.verdict == (result.card.cell, result.card.status)
+    assert step.newly_revealed_clue == result.card.clue
+
+
+def test_trace_stuck_keeps_final_queries_as_evidence(sample_data):
+    engine = GameEngine(_stuck_sample(sample_data), LogicAgent())
+    before = engine.public_state()
+
+    trace = LogicAgent().solve_with_trace(engine)
+
+    assert trace.status is TraceStatus.STUCK
+    assert not trace.is_solved
+    assert trace.num_steps == 0
+    assert engine.public_state() == before
+    # 8 face-down cells x 2 queries, all SAT: nothing is forced.
+    assert len(trace.final_queries) == 16
+    assert all(q.result_status is SatStatus.SAT for q in trace.final_queries)
+    assert trace.total_sat_calls == 16
+    assert trace.to_dict()["status"] == "STUCK"
+    assert len(trace.to_dict()["final_queries"]) == 16
+
+
+def test_trace_stops_cleanly_on_partial_puzzle(sample_data):
+    for entry in sample_data["characters"]:
+        if entry["cell"] == "B2":
+            entry["clue"] = {"type": "FACT", "cell": "C1", "status": "INNOCENT"}
+        elif entry["cell"] == "C1":
+            entry["clue"] = {"type": "SAME", "a": "A1", "b": "B1"}
+    engine = GameEngine(parse_puzzle(sample_data), LogicAgent())
+
+    trace = LogicAgent().solve_with_trace(engine)
+
+    assert trace.status is TraceStatus.STUCK
+    assert trace.num_steps == 1
+    assert trace.steps[0].verdict == ("C1", Status.INNOCENT)
+    assert len(trace.final_queries) == 14  # 7 remaining cells x 2.
+    assert trace.total_sat_calls == len(trace.steps[0].sat_queries) + 14
+
+
+def test_trace_reports_inconsistent_on_contradictory_clues(sample_data):
+    sample_data["initial"] = ["B2", "C1"]
+    for entry in sample_data["characters"]:
+        if entry["cell"] == "B2":
+            entry["clue"] = {"type": "FACT", "cell": "A1", "status": "CRIMINAL"}
+        elif entry["cell"] == "C1":
+            entry["clue"] = {"type": "FACT", "cell": "A1", "status": "INNOCENT"}
+    engine = GameEngine(parse_puzzle(sample_data), LogicAgent())
+
+    trace = LogicAgent().solve_with_trace(engine)
+
+    assert trace.status is TraceStatus.INCONSISTENT
+    assert trace.num_steps == 0
+    assert trace.rejected_outcome is None
+    # The first face-down cell already shows KB_t is UNSAT on both branches.
+    assert [q.result_status for q in trace.final_queries] == [SatStatus.UNSAT, SatStatus.UNSAT]
+    assert trace.to_dict()["status"] == "INCONSISTENT"
+
+
+def test_trace_reports_engine_rejection_with_its_real_outcome(sample_core_puzzle):
+    engine = GameEngine(sample_core_puzzle, _AlwaysUnknownJudge())
+    before = engine.public_state()
+
+    trace = LogicAgent().solve_with_trace(engine)
+
+    assert trace.status is TraceStatus.REJECTED
+    assert trace.rejected_outcome is VerdictOutcome.NOT_PROVABLE
+    assert trace.num_steps == 0
+    assert len(trace.final_queries) == 2  # A1 is forced at once, then refused.
+    assert engine.public_state() == before
+    assert trace.to_dict()["rejected_outcome"] == "NOT_PROVABLE"
+
+
+# ---------------------------------------------------------------------------- hint
+
+
+def test_hint_at_initial_state_of_sample_core_3x3(sample_core_puzzle):
+    engine = GameEngine(sample_core_puzzle, LogicAgent())
+
+    hint = LogicAgent().hint(engine.public_state())
+
+    assert isinstance(hint, Hint)
+    assert (hint.cell, hint.status) == ("A1", Status.INNOCENT)
+    assert hint.supporting_clues == ("B3",)
+    assert hint.to_dict() == {"cell": "A1", "status": "INNOCENT", "supporting_clues": ["B3"]}
+
+
+def test_hint_does_not_change_the_game(sample_core_puzzle):
+    engine = GameEngine(sample_core_puzzle, LogicAgent())
+    before = engine.public_state()
+
+    LogicAgent().hint(before)
+
+    assert engine.public_state() == before
+
+
+def test_hint_drops_irrelevant_revealed_clues(sample_core_puzzle):
+    engine = GameEngine(sample_core_puzzle, LogicAgent())
+    agent = LogicAgent()
+    for _ in range(3):  # Reveal A1, B1, C1.
+        assert agent.step(engine).accepted
+
+    # Revealed: B3, A1, B1, C1. A2 is forced only by B3 (EXACTLY 0 of {A1, A2}).
+    hint = agent.hint(engine.public_state())
+    assert (hint.cell, hint.status, hint.supporting_clues) == ("A2", Status.INNOCENT, ("B3",))
+
+    for _ in range(2):  # Reveal A2, B2.
+        assert agent.step(engine).accepted
+
+    # C2 is forced only by C1 (FACT C2 is INNOCENT).
+    hint = agent.hint(engine.public_state())
+    assert (hint.cell, hint.status, hint.supporting_clues) == ("C2", Status.INNOCENT, ("C1",))
+
+
+def test_hint_keeps_every_clue_that_is_needed():
+    """B1 needs both SAME(B1, C1) and AT_LEAST 1 of {B1, C1}; SAME(B3, C3) is irrelevant."""
+    state = PublicState(
+        size=3,
+        characters=tuple(
+            CharacterInfo(cell, f"P{i}", "Role")
+            for i, cell in enumerate(("A1", "B1", "C1", "A2", "B2", "C2", "A3", "B3", "C3"))
+        ),
+        revealed=(
+            RevealedCard("A1", Status.INNOCENT, SameClue(a="B1", b="C1")),
+            RevealedCard(
+                "A2",
+                Status.INNOCENT,
+                CountClue(kind=CountKind.AT_LEAST, k=1, region=ExplicitRegion(("B1", "C1"))),
+            ),
+            RevealedCard("A3", Status.INNOCENT, SameClue(a="B3", b="C3")),
+        ),
+    )
+
+    hint = LogicAgent().hint(state)
+
+    assert (hint.cell, hint.status) == ("B1", Status.CRIMINAL)
+    assert hint.supporting_clues == ("A1", "A2")
+
+
+def test_hint_returns_none_when_stuck(sample_data):
+    engine = GameEngine(_stuck_sample(sample_data), LogicAgent())
+    assert LogicAgent().hint(engine.public_state()) is None
+
+
+def test_hint_returns_none_when_inconsistent():
+    state = PublicState(
+        size=2,
+        characters=tuple(
+            CharacterInfo(cell, f"P{i}", "Role") for i, cell in enumerate(("A1", "B1", "A2", "B2"))
+        ),
+        revealed=(
+            RevealedCard("A1", Status.INNOCENT, FactClue(cell="B1", status=Status.CRIMINAL)),
+            RevealedCard("A2", Status.INNOCENT, FactClue(cell="B1", status=Status.INNOCENT)),
+        ),
+    )
+    assert LogicAgent().hint(state) is None
+
+
+def test_hint_returns_none_when_solved(sample_core_puzzle):
+    engine = GameEngine(sample_core_puzzle, LogicAgent())
+    LogicAgent().solve(engine)
+    assert engine.is_solved
+    assert LogicAgent().hint(engine.public_state()) is None
