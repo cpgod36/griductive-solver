@@ -4,7 +4,7 @@
   "initial": ["A1", "C3", "E5"],
   "characters": [
     {"cell": "A1", "name": "An", "occupation": "Agent", "status": "CRIMINAL",
-     "clue": {"type": "PARITY", "parity": "ODD", "region": {"type": "ROW", "row": 1}}},
+     "clue": {"type": "COMPARE", "relation": "MORE", "left": {"type": "ROW", "row": 1}, "right": {"type": "ROW", "row": 2}}},
     {"cell": "B1", "name": "Bách", "occupation": "Brakeman", "status": "INNOCENT",
      "clue": {"type": "EXACTLY", "k": 4, "region": {"type": "NEIGHBORS", "of": "B2"}}},
     {"cell": "C1", "name": "Bình", "occupation": "Clerk", "status": "CRIMINAL",
@@ -14,9 +14,9 @@
     {"cell": "E1", "name": "Đạt", "occupation": "Engineer", "status": "CRIMINAL",
      "clue": {"type": "EXACTLY", "k": 3, "region": {"type": "NEIGHBORS", "of": "D2"}}},
     {"cell": "A2", "name": "Dũng", "occupation": "Fireman", "status": "INNOCENT",
-     "clue": {"type": "PARITY", "parity": "ODD", "region": {"type": "CELLS", "cells": ["E1", "E2", "E3", "E4", "B2"]}}},
+     "clue": {"type": "DIFFERENT", "a": "A2", "b": "B2"}},
     {"cell": "B2", "name": "Giang", "occupation": "Guard", "status": "CRIMINAL",
-     "clue": {"type": "PARITY", "parity": "EVEN", "region": {"type": "CELLS", "cells": ["E1", "E2", "E3", "E4", "A4"]}}},
+     "clue": {"type": "PARITY", "parity": "ODD", "region": {"type": "COLUMN", "column": "E"}}},
     {"cell": "C2", "name": "Hà", "occupation": "Hostler", "status": "INNOCENT",
      "clue": {"type": "COMPARE", "relation": "MORE", "left": {"type": "ROW", "row": 1}, "right": {"type": "COLUMN", "column": "C"}}},
     {"cell": "D2", "name": "Hải", "occupation": "Inspector", "status": "CRIMINAL",
@@ -28,13 +28,13 @@
     {"cell": "B3", "name": "Lan", "occupation": "Lineman", "status": "CRIMINAL",
      "clue": {"type": "EXACTLY", "k": 2, "region": {"type": "COLUMN", "column": "B"}}},
     {"cell": "C3", "name": "Linh", "occupation": "Machinist", "status": "INNOCENT",
-     "clue": {"type": "PARITY", "parity": "EVEN", "region": {"type": "CELLS", "cells": ["B1", "C1", "D1", "E1", "A2"]}}},
+     "clue": {"type": "EXACTLY", "k": 3, "region": {"type": "COLUMN", "column": "A"}}},
     {"cell": "D3", "name": "Mai", "occupation": "Navigator", "status": "INNOCENT",
      "clue": {"type": "PARITY", "parity": "EVEN", "region": {"type": "NEIGHBORS", "of": "C2"}}},
     {"cell": "E3", "name": "Minh", "occupation": "Operator", "status": "CRIMINAL",
      "clue": {"type": "COMPARE", "relation": "EQUAL", "left": {"type": "COLUMN", "column": "A"}, "right": {"type": "COLUMN", "column": "E"}}},
     {"cell": "A4", "name": "Nam", "occupation": "Porter", "status": "INNOCENT",
-     "clue": {"type": "EXACTLY", "k": 3, "region": {"type": "COLUMN", "column": "A"}}},
+     "clue": {"type": "PARITY", "parity": "ODD", "region": {"type": "ROW", "row": 1}}},
     {"cell": "B4", "name": "Nga", "occupation": "Quartermaster", "status": "INNOCENT",
      "clue": {"type": "AT_LEAST", "k": 2, "region": {"type": "CELLS", "cells": ["C1", "C2", "C4"]}}},
     {"cell": "C4", "name": "Oanh", "occupation": "Repairman", "status": "CRIMINAL",
@@ -52,6 +52,6 @@
     {"cell": "D5", "name": "Thảo", "occupation": "Watchman", "status": "CRIMINAL",
      "clue": {"type": "EXACTLY", "k": 3, "region": {"type": "COLUMN", "column": "D"}}},
     {"cell": "E5", "name": "Vinh", "occupation": "Yardmaster", "status": "CRIMINAL",
-     "clue": {"type": "PARITY", "parity": "ODD", "region": {"type": "COLUMN", "column": "E"}}}
+     "clue": {"type": "EXACTLY", "k": 0, "region": {"type": "CELLS", "cells": ["A2", "A4"]}}}
   ]
 }
