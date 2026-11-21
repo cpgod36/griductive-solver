@@ -1,0 +1,25 @@
+{
+  "name": "Clocktower Vault",
+  "size": 3,
+  "initial": ["A1", "C2"],
+  "characters": [
+    {"cell": "A1", "name": "An", "occupation": "Appraiser", "status": "CRIMINAL",
+     "clue": {"type": "PARITY", "parity": "EVEN", "region": {"type": "ROW", "row": 1}}},
+    {"cell": "B1", "name": "Bình", "occupation": "Bellringer", "status": "INNOCENT",
+     "clue": {"type": "COMPARE", "relation": "MORE", "left": {"type": "ROW", "row": 3}, "right": {"type": "COLUMN", "column": "C"}}},
+    {"cell": "C1", "name": "Cẩm", "occupation": "Clockmaker", "status": "CRIMINAL",
+     "clue": {"type": "EXACTLY", "k": 1, "region": {"type": "COLUMN", "column": "C"}}},
+    {"cell": "A2", "name": "Dũng", "occupation": "Draftsman", "status": "INNOCENT",
+     "clue": {"type": "EXACTLY", "k": 2, "region": {"type": "COLUMN", "column": "A"}}},
+    {"cell": "B2", "name": "Giang", "occupation": "Engraver", "status": "CRIMINAL",
+     "clue": {"type": "COMPARE", "relation": "MORE", "left": {"type": "ROW", "row": 1}, "right": {"type": "ROW", "row": 2}}},
+    {"cell": "C2", "name": "Hào", "occupation": "Foreman", "status": "INNOCENT",
+     "clue": {"type": "PARITY", "parity": "EVEN", "region": {"type": "CELLS", "cells": ["B1", "C1", "B2"]}}},
+    {"cell": "A3", "name": "Kiên", "occupation": "Goldsmith", "status": "CRIMINAL",
+     "clue": {"type": "AT_LEAST", "k": 2, "region": {"type": "CELLS", "cells": ["B1", "C1", "B3"]}}},
+    {"cell": "B3", "name": "Lâm", "occupation": "Horologist", "status": "CRIMINAL",
+     "clue": {"type": "EXACTLY", "k": 2, "region": {"type": "COLUMN", "column": "B"}}},
+    {"cell": "C3", "name": "Minh", "occupation": "Inspector", "status": "INNOCENT",
+     "clue": {"type": "PARITY", "parity": "EVEN", "region": {"type": "NEIGHBORS", "of": "B2"}}}
+  ]
+}

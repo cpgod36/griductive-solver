@@ -23,4 +23,3 @@
      "clue": {"type": "EXACTLY", "k": 3, "region": {"type": "NEIGHBORS", "of": "B2"}}}
   ]
 }
-

@@ -34,8 +34,9 @@ from deduction.logic.agent import (
     SatQueryRecord,
     TraceStatus,
 )
-from deduction.logic.dpll import DpllSolver
-from deduction.logic.encoder import encode_clue, variable_for_cell
+from deduction.logic.encoder import variable_for_cell
+from deduction.logic.evaluator import evaluate_clue
+from deduction.logic.uniqueness import check_uniqueness
 
 FIXTURES = Path(__file__).parent / "fixtures"
 PUZZLES_DIR = Path(__file__).parent.parent / "puzzles"
@@ -233,44 +234,36 @@ def test_inconsistent_state_does_not_submit_verdict():
     sorted(PUZZLES_DIR.glob("*.json")),
     ids=lambda p: p.stem,
 )
-def test_handwritten_3x3_puzzles_solve_without_guessing_and_have_unique_solution(
+def test_committed_puzzles_solve_without_guessing_and_have_unique_solution(
     puzzle_path: Path,
 ):
     puzzle = load_puzzle(puzzle_path)
-    assert puzzle.size == 3
+    board = puzzle.board
 
-    # 1. Full no-guess deduction run from initial cards using the actual agent and encoder.
+    # 1. Every clue must hold on the hidden ground-truth statuses.
+    truth = {ch.cell: ch.status for ch in puzzle.characters}
+    for ch in puzzle.characters:
+        assert evaluate_clue(ch.clue, board, truth), f"{puzzle_path.name}: clue {ch.cell} is false"
+
+    # 2. Full no-guess deduction run from initial cards using the actual agent and encoder.
     engine = GameEngine(puzzle, LogicAgent())
     agent = LogicAgent()
-    steps = agent.solve(engine)
-    assert engine.is_solved, f"{puzzle_path.name} got stuck before solving"
-    assert len(steps) == 9 - len(puzzle.initial)
+    trace = agent.solve_with_trace(engine)
+    assert trace.status is TraceStatus.SOLVED, f"{puzzle_path.name} ended with {trace.status}"
+    assert trace.num_steps == puzzle.size * puzzle.size - len(puzzle.initial)
 
-    # 2. Complete clue set + initial cards has a unique solution checked with DpllSolver.
-    clauses = []
-    board = puzzle.board
-    for cell in puzzle.initial:
-        ch = puzzle.character(cell)
-        var = variable_for_cell(cell, board)
-        clauses.append((var,) if ch.status is Status.CRIMINAL else (-var,))
+    # 3. Complete clue set + initial statuses has exactly one solution matching ground truth.
+    clues = [(ch.cell, ch.clue) for ch in puzzle.characters]
+    initial_statuses = {cell: puzzle.character(cell).status for cell in puzzle.initial}
+    uniqueness = check_uniqueness(clues, board, initial_statuses)
+    assert uniqueness.solution_count == 1, (
+        f"{puzzle_path.name}: expected 1 solution, found {uniqueness.solution_count}"
+    )
+    assert uniqueness.first_solution is not None
     for ch in puzzle.characters:
-        clauses.extend(encode_clue(ch.clue, board).clauses)
-    full_kb = CNF(num_primary=9, num_auxiliary=0, clauses=tuple(clauses))
-
-    solver = DpllSolver()
-    sat_res = solver.solve(full_kb)
-    assert sat_res.is_sat
-    # Blocking the true assignment must be UNSAT (unique solution).
-    blocking_clause = tuple(
-        -variable_for_cell(ch.cell, board)
-        if ch.status is Status.CRIMINAL
-        else variable_for_cell(ch.cell, board)
-        for ch in puzzle.characters
-    )
-    second_sol = solver.solve(
-        CNF(num_primary=9, num_auxiliary=0, clauses=full_kb.clauses + (blocking_clause,))
-    )
-    assert not second_sol.is_sat, f"{puzzle_path.name} has more than one solution"
+        assert uniqueness.first_solution[variable_for_cell(ch.cell, board)] == (
+            ch.status is Status.CRIMINAL
+        )
 
 
 
