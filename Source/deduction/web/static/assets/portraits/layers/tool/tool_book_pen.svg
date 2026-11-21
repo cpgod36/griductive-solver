@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="128" height="128">
+  <!-- Layer: tool/tool_book_pen.svg (Scholar Open Book) -->
+  <g transform="translate(41, 41)">
+    <circle cx="10.5" cy="10.5" r="9.8" fill="#1b130e" stroke="#e6b35c" stroke-width="1.5"/>
+    <g fill="none" stroke="#f5d38c" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M5.5 7.2 H9.8 C10.5 7.2 10.5 8 10.5 8.8 V15 C10.5 14.2 9.8 13.8 9 13.8 H5.5 Z"/>
+      <path d="M15.5 7.2 H11.2 C10.5 7.2 10.5 8 10.5 8.8 V15 C10.5 14.2 11.2 13.8 12 13.8 H15.5 Z"/>
+    </g>
+  </g>
+</svg>

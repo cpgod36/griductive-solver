@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="128" height="128">
+  <!-- Layer: tool/tool_craft.svg (Artisan Chisel / Vessel) -->
+  <g transform="translate(41, 41)">
+    <circle cx="10.5" cy="10.5" r="9.8" fill="#1b130e" stroke="#e6b35c" stroke-width="1.5"/>
+    <g fill="none" stroke="#f5d38c" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M7.5 6.5 H13.5 L12.5 14.5 H8.5 Z"/>
+      <line x1="6.5" y1="6.5" x2="14.5" y2="6.5"/>
+    </g>
+  </g>
+</svg>

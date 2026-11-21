@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="128" height="128">
+  <!-- Layer: tool/tool_art_draft.svg (Artist Palette / Drafting Compass) -->
+  <g transform="translate(41, 41)">
+    <circle cx="10.5" cy="10.5" r="9.8" fill="#1b130e" stroke="#e6b35c" stroke-width="1.5"/>
+    <g fill="none" stroke="#f5d38c" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="10.5" cy="10.5" r="5.2"/>
+      <circle cx="8.8" cy="9" r="0.8"/>
+      <circle cx="12" cy="8.8" r="0.8"/>
+      <circle cx="12.5" cy="12" r="0.8"/>
+    </g>
+  </g>
+</svg>

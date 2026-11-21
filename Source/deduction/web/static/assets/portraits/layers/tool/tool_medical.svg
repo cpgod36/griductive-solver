@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="128" height="128">
+  <!-- Layer: tool/tool_medical.svg (Medical Cross / Stethoscope) -->
+  <g transform="translate(41, 41)">
+    <circle cx="10.5" cy="10.5" r="9.8" fill="#1b130e" stroke="#e6b35c" stroke-width="1.5"/>
+    <g fill="none" stroke="#f5d38c" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <line x1="10.5" y1="6" x2="10.5" y2="15"/>
+      <line x1="6" y1="10.5" x2="15" y2="10.5"/>
+    </g>
+  </g>
+</svg>

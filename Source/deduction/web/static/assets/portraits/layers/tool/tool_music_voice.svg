@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="128" height="128">
+  <!-- Layer: tool/tool_music_voice.svg (Stage Note / Baton) -->
+  <g transform="translate(41, 41)">
+    <circle cx="10.5" cy="10.5" r="9.8" fill="#1b130e" stroke="#e6b35c" stroke-width="1.5"/>
+    <g fill="none" stroke="#f5d38c" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M9 13.5 V6.8 L14.5 5.8 V12.5"/>
+      <circle cx="7.8" cy="13.8" r="1.5"/>
+      <circle cx="13.3" cy="12.8" r="1.5"/>
+    </g>
+  </g>
+</svg>
