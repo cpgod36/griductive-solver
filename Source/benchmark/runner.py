@@ -6,9 +6,12 @@ import csv
 from dataclasses import asdict, dataclass, fields, replace
 import json
 from math import isfinite
+import os
 from pathlib import Path
+import signal
 import subprocess
 import sys
+import tempfile
 from time import perf_counter
 from typing import Callable
 
@@ -60,32 +63,127 @@ def run_puzzle(path: str | Path, timeout_seconds: float = 30.0) -> BenchmarkRow:
     path = Path(path).resolve()
     started = perf_counter()
     try:
-        try:
-            completed = subprocess.run(
-                [sys.executable, "-m", "benchmark._worker", str(path)],
-                cwd=SOURCE, capture_output=True, encoding="utf-8", errors="replace",
-                timeout=timeout_seconds,
-            )
-        except subprocess.TimeoutExpired as error:
-            # subprocess.run kills and waits for the child before raising.
-            row = _last_checkpoint(error.stdout, path)
+        stdout, stderr, returncode = _run_worker(_worker_command(path), timeout_seconds)
+        row = _last_checkpoint(stdout, path)
+        if returncode is None:
             row = replace(
                 row, outcome="TIMEOUT",
                 error=f"Exceeded {timeout_seconds:g}s; metrics are from the last checkpoint",
             )
-        else:
-            row = _last_checkpoint(completed.stdout, path)
-            if completed.returncode != 0 or row.outcome not in ("SOLVED", "STUCK", "ERROR"):
-                row = replace(
-                    row, outcome="ERROR",
-                    error=f"Worker exited with code {completed.returncode} without a valid "
-                          f"completion: {completed.stderr.strip()}",
-                )
+        elif returncode != 0 or row.outcome not in ("SOLVED", "STUCK", "ERROR"):
+            row = replace(
+                row, outcome="ERROR",
+                error=f"Worker exited with code {returncode} without a valid "
+                      f"completion: {stderr.strip()}",
+            )
     except (OSError, ValueError, TypeError) as error:
         row = BenchmarkRow(
             path=str(path), outcome="ERROR", error=f"{type(error).__name__}: {error}",
         )
     return replace(row, path=str(path), runtime_seconds=perf_counter() - started)
+
+
+def _worker_command(path: Path) -> list[str]:
+    """Command that measures one puzzle; tests replace it with a stand-in worker."""
+    return [sys.executable, "-m", "benchmark._worker", str(path)]
+
+
+def _run_worker(command: list[str], timeout_seconds: float) -> tuple[str, str, int | None]:
+    """Run a worker and return ``(stdout, stderr, returncode)``; returncode is None on timeout.
+
+    Output goes to temporary files, not pipes. On Windows the venv's
+    ``python.exe`` is a launcher that starts the real interpreter as a second
+    process. A timeout that kills the launcher while it is starting that process
+    can leave it behind, suspended and still holding the output handles; with
+    pipes, reading the output would then block forever. Files can always be read.
+    """
+    # On POSIX a new session lets the whole group be killed at once.
+    options = {} if os.name == "nt" else {"start_new_session": True}
+    with tempfile.TemporaryFile() as out, tempfile.TemporaryFile() as err:
+        process = subprocess.Popen(command, cwd=SOURCE, stdout=out, stderr=err, **options)
+        try:
+            returncode: int | None = process.wait(timeout=timeout_seconds)
+        except subprocess.TimeoutExpired:
+            _kill_process_tree(process)
+            process.wait()
+            returncode = None
+        return _read_text(out), _read_text(err), returncode
+
+
+def _read_text(stream) -> str:
+    stream.seek(0)
+    return stream.read().decode("utf-8", errors="replace")
+
+
+def _kill_process_tree(process: subprocess.Popen) -> None:
+    """Stop the worker at once, then every process it started."""
+    if os.name != "nt":
+        try:
+            os.killpg(process.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+        return
+    # The tree is read before the kill, while every intermediate process is still
+    # alive to link it, and again after, to catch a child the worker was still
+    # starting when it died.
+    before = _windows_descendants(process.pid)
+    process.kill()
+    for pid in dict.fromkeys(before + _windows_descendants(process.pid)):
+        try:
+            os.kill(pid, signal.SIGTERM)  # TerminateProcess on Windows.
+        except OSError:
+            pass
+
+
+def _windows_descendants(root_pid: int) -> list[int]:
+    """PIDs of every process started, directly or not, by ``root_pid``.
+
+    Read from a Toolhelp snapshot. A process keeps its parent id after the parent
+    dies, so the leftovers of an already killed launcher are still found.
+    """
+    import ctypes
+    from ctypes import wintypes
+
+    class ProcessEntry(ctypes.Structure):
+        _fields_ = [
+            ("dwSize", wintypes.DWORD), ("cntUsage", wintypes.DWORD),
+            ("th32ProcessID", wintypes.DWORD), ("th32DefaultHeapID", ctypes.c_void_p),
+            ("th32ModuleID", wintypes.DWORD), ("cntThreads", wintypes.DWORD),
+            ("th32ParentProcessID", wintypes.DWORD), ("pcPriClassBase", ctypes.c_long),
+            ("dwFlags", wintypes.DWORD), ("szExeFile", ctypes.c_char * 260),
+        ]
+
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel32.CreateToolhelp32Snapshot.restype = ctypes.c_void_p
+    kernel32.CreateToolhelp32Snapshot.argtypes = (wintypes.DWORD, wintypes.DWORD)
+    kernel32.Process32First.argtypes = (ctypes.c_void_p, ctypes.POINTER(ProcessEntry))
+    kernel32.Process32Next.argtypes = (ctypes.c_void_p, ctypes.POINTER(ProcessEntry))
+    kernel32.CloseHandle.argtypes = (ctypes.c_void_p,)
+
+    snapshot = kernel32.CreateToolhelp32Snapshot(0x2, 0)  # TH32CS_SNAPPROCESS
+    if snapshot in (None, ctypes.c_void_p(-1).value):
+        return []
+    children: dict[int, list[int]] = {}
+    try:
+        entry = ProcessEntry()
+        entry.dwSize = ctypes.sizeof(entry)
+        more = kernel32.Process32First(snapshot, ctypes.byref(entry))
+        while more:
+            children.setdefault(entry.th32ParentProcessID, []).append(entry.th32ProcessID)
+            more = kernel32.Process32Next(snapshot, ctypes.byref(entry))
+    finally:
+        kernel32.CloseHandle(snapshot)
+
+    found: list[int] = []
+    frontier = [root_pid]
+    seen = {root_pid}
+    while frontier:
+        for child in children.get(frontier.pop(), []):
+            if child not in seen:
+                seen.add(child)
+                found.append(child)
+                frontier.append(child)
+    return found
 
 
 def _last_checkpoint(output: str | bytes | None, path: Path) -> BenchmarkRow:

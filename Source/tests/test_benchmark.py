@@ -4,8 +4,9 @@ import csv
 from dataclasses import asdict
 import json
 from pathlib import Path
-import subprocess
 import sys
+import threading
+import time
 
 import pytest
 
@@ -154,12 +155,9 @@ def test_timeout_keeps_last_complete_checkpoint_in_csv_and_kills_busy_worker(mon
         "sys.stdout.flush()\n"
         "time.sleep(60)\n"
     )
-    real_run = subprocess.run
-
-    def run_busy_worker(command, **kwargs):
-        return real_run([sys.executable, "-c", script], **kwargs)
-
-    monkeypatch.setattr("benchmark.runner.subprocess.run", run_busy_worker)
+    monkeypatch.setattr(
+        "benchmark.runner._worker_command", lambda path: [sys.executable, "-c", script]
+    )
 
     (tmp_path / "busy.json").write_text("{}", encoding="utf-8")
     output = tmp_path / "results.csv"
@@ -181,19 +179,84 @@ def test_timeout_keeps_last_complete_checkpoint_in_csv_and_kills_busy_worker(mon
 
 
 def test_worker_crash_is_reported_even_without_checkpoint(monkeypatch):
-    real_run = subprocess.run
-
-    def run_crashing_worker(command, **kwargs):
-        return real_run(
-            [sys.executable, "-c", "import sys; sys.stderr.write('worker crashed'); sys.exit(7)"],
-            **kwargs,
-        )
-
-    monkeypatch.setattr("benchmark.runner.subprocess.run", run_crashing_worker)
+    monkeypatch.setattr(
+        "benchmark.runner._worker_command",
+        lambda path: [
+            sys.executable, "-c", "import sys; sys.stderr.write('worker crashed'); sys.exit(7)",
+        ],
+    )
     row = run_puzzle(Path("crashed.json"), timeout_seconds=10)
     assert row.outcome == "ERROR"
     assert "7" in row.error
     assert "worker crashed" in row.error
+
+
+def _finishes_within(seconds, action):
+    """Run ``action`` in a daemon thread so a hang fails the test instead of stalling the suite."""
+    outcome = {}
+
+    def target():
+        outcome["value"] = action()
+
+    thread = threading.Thread(target=target, daemon=True)
+    thread.start()
+    thread.join(seconds)
+    assert not thread.is_alive(), f"still running after {seconds}s"
+    return outcome["value"]
+
+
+def test_timeout_kills_grandchildren_that_hold_the_output_pipe(monkeypatch, tmp_path):
+    """A worker's own child inherits stdout; killing only the worker would block the read.
+
+    This is what Windows venv launchers do: ``.venv\\Scripts\\python.exe`` starts the
+    real interpreter as a child process.
+    """
+    checkpoint = BenchmarkRow(path="nested.json", puzzle_name="Nested worker", sat_calls=5)
+    heartbeat = tmp_path / "heartbeat.txt"
+    # The grandchild appends to a file every 0.1 s for 60 s unless it is killed.
+    grandchild = (
+        "import sys, time\n"
+        "for _ in range(600):\n"
+        "    open(sys.argv[1], 'a').write('.')\n"
+        "    time.sleep(0.1)\n"
+    )
+    script = (
+        "import subprocess, sys, time\n"
+        f"subprocess.Popen([sys.executable, '-c', {grandchild!r}, {str(heartbeat)!r}])\n"
+        "time.sleep(1)\n"
+        f"sys.stdout.write({json.dumps(asdict(checkpoint)) + chr(10)!r})\n"
+        "sys.stdout.flush()\n"
+        "time.sleep(60)\n"
+    )
+    monkeypatch.setattr(
+        "benchmark.runner._worker_command", lambda path: [sys.executable, "-c", script]
+    )
+    started = time.perf_counter()
+    row = _finishes_within(30, lambda: run_puzzle(Path("nested.json"), timeout_seconds=3))
+    assert row.outcome == "TIMEOUT"
+    assert row.puzzle_name == "Nested worker"
+    assert row.sat_calls == 5
+    assert time.perf_counter() - started < 15
+
+    # The grandchild must be dead too: its heartbeat file stops growing.
+    time.sleep(0.5)
+    size = heartbeat.stat().st_size
+    time.sleep(1)
+    assert size > 0
+    assert heartbeat.stat().st_size == size
+
+
+def test_repeated_timeouts_during_worker_startup_never_hang():
+    """Regression: a kill during interpreter start-up used to leave the read blocked forever."""
+
+    def run_many():
+        return [
+            run_puzzle(FIXTURES / "sample_3x3.json", timeout_seconds=0.000001)
+            for _ in range(15)
+        ]
+
+    rows = _finishes_within(120, run_many)
+    assert all(row.outcome == "TIMEOUT" for row in rows)
 
 
 def test_csv_keeps_errors_and_stuck_runs_and_continues_to_valid_puzzle(tmp_path):
