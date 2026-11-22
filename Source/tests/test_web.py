@@ -80,19 +80,21 @@ def test_puzzle_catalog_contains_no_solutions(client):
         assert set(item.keys()) == {"id", "name", "size", "source"}
 
 
-def test_default_app_discovers_official_puzzles_and_sample_3x3():
+def test_default_app_lists_every_official_puzzle_and_no_test_fixture():
     default_app = create_app(secret_key="test-secret")
     default_app.config["TESTING"] = True
     test_client = default_app.test_client()
 
     catalog = test_client.get("/api/puzzles").get_json()
     ids = [item["id"] for item in catalog["puzzles"]]
+    official = sorted(f"puzzles/{p.name}" for p in (Path(__file__).parent.parent / "puzzles").glob("*.json"))
     assert catalog["default_id"].startswith("puzzles/")
-    assert "fixtures/sample_3x3.json" in ids
+    assert sorted(ids) == official
+    assert not any(item_id.startswith("fixtures/") for item_id in ids)
 
-    loaded = test_client.post("/api/game/load", json={"puzzle_id": "fixtures/sample_3x3.json"})
+    loaded = test_client.post("/api/game/load", json={"puzzle_id": "puzzles/puzzle_5x5_01.json"})
     assert loaded.status_code == 200
-    assert loaded.get_json()["puzzle_name"] == "Sample 3x3"
+    assert loaded.get_json()["state"]["size"] == 5
 
 
 def test_initial_state_enforces_information_boundary_on_sample_3x3(client):

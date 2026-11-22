@@ -58,3 +58,33 @@ def test_engine_secrets_are_not_read_from_outside(path):
     for node in ast.walk(tree):
         if isinstance(node, ast.Attribute):
             assert node.attr != "_puzzle", f"{path.name}:{node.lineno} reads engine._puzzle"
+
+
+# The main algorithms must be written by hand (spec section 4, AGENTS.md).
+FORBIDDEN_LIBRARIES = {
+    "pysat", "pycosat", "z3", "sympy", "aima", "networkx", "ortools", "pyeda",
+    "pulp", "cvxpy", "satispy", "pycryptosat", "dd",
+}
+# Numeric libraries are fine for charts in benchmark/, not inside the algorithms.
+FORBIDDEN_IN_ALGORITHMS = FORBIDDEN_LIBRARIES | {"numpy", "scipy"}
+ALL_SOURCE_FILES = sorted(
+    path
+    for folder in ("deduction", "benchmark", "scripts")
+    for path in (PACKAGE.parent / folder).rglob("*.py")
+)
+
+
+@pytest.mark.parametrize(
+    "path", ALL_SOURCE_FILES, ids=lambda p: str(p.relative_to(PACKAGE.parent)).replace("\\", "/")
+)
+def test_no_solver_or_logic_library_is_imported(path):
+    in_algorithms = PACKAGE in path.parents
+    forbidden = FORBIDDEN_IN_ALGORITHMS if in_algorithms else FORBIDDEN_LIBRARIES
+    for module, _ in imports_of(path):
+        assert module.split(".")[0] not in forbidden, f"{path.name} imports {module}"
+
+
+@pytest.mark.parametrize("path", python_files("core") + python_files("logic"), ids=lambda p: p.stem)
+def test_core_and_logic_do_not_depend_on_web_frameworks(path):
+    for module, _ in imports_of(path):
+        assert module.split(".")[0] not in {"werkzeug", "jinja2"}, f"{path.name} imports {module}"

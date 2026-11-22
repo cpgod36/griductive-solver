@@ -31,6 +31,7 @@ class BenchmarkRow:
 
     path: str
     puzzle_name: str = ""
+    size: int | None = None
     outcome: str = "RUNNING"
     kb_scope: str = "last_encoded_public_kb"
     kb_revealed_cards: int | None = None
@@ -43,6 +44,8 @@ class BenchmarkRow:
     backtracks: int = 0
     deduction_steps: int = 0
     solver_runtime_seconds: float = 0.0
+    # Measured inside the worker: load, encode, Agent and judge, without process start-up.
+    worker_seconds: float = 0.0
     runtime_seconds: float = 0.0
     error: str = ""
 
@@ -70,7 +73,7 @@ def run_puzzle(path: str | Path, timeout_seconds: float = 30.0) -> BenchmarkRow:
                 row, outcome="TIMEOUT",
                 error=f"Exceeded {timeout_seconds:g}s; metrics are from the last checkpoint",
             )
-        elif returncode != 0 or row.outcome not in ("SOLVED", "STUCK", "ERROR"):
+        elif returncode != 0 or row.outcome not in ("SOLVED", "STUCK", "INCONSISTENT", "ERROR"):
             row = replace(
                 row, outcome="ERROR",
                 error=f"Worker exited with code {returncode} without a valid "
@@ -80,7 +83,15 @@ def run_puzzle(path: str | Path, timeout_seconds: float = 30.0) -> BenchmarkRow:
         row = BenchmarkRow(
             path=str(path), outcome="ERROR", error=f"{type(error).__name__}: {error}",
         )
-    return replace(row, path=str(path), runtime_seconds=perf_counter() - started)
+    return replace(row, path=_display_path(path), runtime_seconds=perf_counter() - started)
+
+
+def _display_path(path: Path) -> str:
+    """Path relative to ``Source/`` when possible, so the CSV does not leak local folders."""
+    try:
+        return path.relative_to(SOURCE).as_posix()
+    except ValueError:
+        return path.name
 
 
 def _worker_command(path: Path) -> list[str]:
@@ -240,6 +251,7 @@ def _measure_puzzle(path: Path, emit: Callable[[BenchmarkRow], None]) -> Benchma
             row, outcome=outcome, error=error, sat_calls=agent.sat_calls,
             decisions=stats.decisions, propagations=stats.propagations,
             backtracks=stats.backtracks, solver_runtime_seconds=stats.runtime_seconds,
+            worker_seconds=perf_counter() - started,
             runtime_seconds=perf_counter() - started,
         )
         emit(row)
@@ -247,7 +259,9 @@ def _measure_puzzle(path: Path, emit: Callable[[BenchmarkRow], None]) -> Benchma
 
     try:
         puzzle = load_puzzle(path)
-        row = replace(row, puzzle_name=puzzle.name, num_primary=puzzle.size ** 2)
+        row = replace(
+            row, puzzle_name=puzzle.name, size=puzzle.size, num_primary=puzzle.size ** 2,
+        )
         # Engine validation must not add SAT calls to the measured Agent.
         engine = GameEngine(puzzle, LogicAgent())
         while True:
@@ -260,9 +274,9 @@ def _measure_puzzle(path: Path, emit: Callable[[BenchmarkRow], None]) -> Benchma
             publish("RUNNING")
             if state.is_solved:
                 return publish("SOLVED")
-            verdict = agent.step(engine)
+            status, verdict = agent.advance(engine)
             if verdict is None:
-                return publish("STUCK")
+                return publish(status.value)  # STUCK or INCONSISTENT.
             if not verdict.accepted:
                 return publish("ERROR", f"Verdict rejected: {verdict.outcome.value}")
             row = replace(row, deduction_steps=row.deduction_steps + 1)

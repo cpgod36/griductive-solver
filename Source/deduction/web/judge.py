@@ -17,6 +17,30 @@ from deduction.core import (
 )
 from deduction.logic.agent import LogicAgent
 
+NO_MOVE_REASONS = {
+    "SOLVED": "The puzzle is solved: every card is face-up.",
+    "STUCK": (
+        "No face-down character is forced by the revealed clues: every one is UNKNOWN. "
+        "A verdict now would be a guess."
+    ),
+    "INCONSISTENT": (
+        "The revealed clues contradict each other: the public knowledge base is "
+        "unsatisfiable (INCONSISTENT), so no verdict can be proved soundly."
+    ),
+}
+
+
+def describe_no_move(state: PublicState, judge: VerdictJudge) -> dict[str, str]:
+    """Explain why no verdict is provable: SOLVED, STUCK (all UNKNOWN) or INCONSISTENT."""
+    if state.is_solved:
+        status = "SOLVED"
+    elif judge.classify(state, state.unresolved[0]) is Classification.INCONSISTENT:
+        # An unsatisfiable KB makes every cell INCONSISTENT, so one cell is enough.
+        status = "INCONSISTENT"
+    else:
+        status = "STUCK"
+    return {"status": status, "reason": NO_MOVE_REASONS[status]}
+
 
 @dataclass(frozen=True)
 class HintSuggestion:

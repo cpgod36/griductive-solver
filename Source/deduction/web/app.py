@@ -12,7 +12,7 @@ from werkzeug.exceptions import HTTPException
 
 from deduction.core.errors import CoreError
 
-from .judge import find_hint, find_next_forced
+from .judge import describe_no_move, find_hint, find_next_forced
 from .sessions import GameSession, JudgeFactory, SessionStore
 
 
@@ -72,9 +72,14 @@ def create_app(
             }
         )
 
+    # Flask serves requests on several threads. Every handler that reads and then
+    # changes a game holds that session's lock, so two clicks cannot interleave.
+
     @app.get("/api/game/state")
     def game_state():
-        return jsonify(_state_payload(_current_game()))
+        game_session = _current_game()
+        with game_session.lock:
+            return jsonify(_state_payload(game_session))
 
     @app.post("/api/game/load")
     def load_game():
@@ -87,7 +92,8 @@ def create_app(
             game_session = store.load_by_id(sid, body["puzzle_id"])
         else:
             raise ValueError("provide either 'puzzle_id' or 'puzzle_data'")
-        return jsonify(_state_payload(game_session))
+        with game_session.lock:
+            return jsonify(_state_payload(game_session))
 
     @app.post("/api/game/verdict")
     def submit_verdict():
@@ -95,57 +101,58 @@ def create_app(
         cell = body.get("cell")
         status = body.get("status")
         game_session = _current_game()
-        result = game_session.engine.submit_verdict(cell, status)  # type: ignore[arg-type]
-        return jsonify(
-            {
-                "result": result.to_dict(),
-                "puzzle_id": game_session.puzzle_id,
-                "puzzle_name": game_session.puzzle_name,
-                "state": game_session.engine.public_state().to_dict(),
-            }
-        )
+        with game_session.lock:
+            result = game_session.engine.submit_verdict(cell, status)  # type: ignore[arg-type]
+            return jsonify(
+                {
+                    "result": result.to_dict(),
+                    "puzzle_id": game_session.puzzle_id,
+                    "puzzle_name": game_session.puzzle_name,
+                    "state": game_session.engine.public_state().to_dict(),
+                }
+            )
 
     @app.post("/api/game/restart")
     def restart_game():
         game_session = _current_game()
-        game_session.engine.restart()
-        return jsonify(_state_payload(game_session))
+        with game_session.lock:
+            game_session.engine.restart()
+            return jsonify(_state_payload(game_session))
 
     @app.post("/api/game/hint")
     def hint():
         game_session = _current_game()
-        suggestion = find_hint(game_session.engine.public_state(), game_session.hint_judge)
-        if suggestion is None:
-            return jsonify(
-                {
-                    "found": False,
-                    "reason": "No forced verdict is provable from the current public clues.",
-                }
-            )
-        return jsonify(suggestion.to_dict())
+        with game_session.lock:
+            state = game_session.engine.public_state()
+            suggestion = find_hint(state, game_session.hint_judge)
+            if suggestion is None:
+                return jsonify({"found": False, **describe_no_move(state, game_session.hint_judge)})
+            return jsonify(suggestion.to_dict())
 
     @app.post("/api/game/step")
     def step_solve():
         game_session = _current_game()
-        forced = find_next_forced(game_session.engine.public_state(), game_session.hint_judge)
-        if forced is None:
+        with game_session.lock:
+            state = game_session.engine.public_state()
+            forced = find_next_forced(state, game_session.hint_judge)
+            if forced is None:
+                return jsonify(
+                    {
+                        "stepped": False,
+                        **describe_no_move(state, game_session.hint_judge),
+                        "state": state.to_dict(),
+                    }
+                )
+            cell, status = forced
+            result = game_session.engine.submit_verdict(cell, status)
             return jsonify(
                 {
-                    "stepped": False,
-                    "reason": "No forced verdict is provable from the current public clues.",
+                    "stepped": True,
+                    "cell": cell,
+                    "result": result.to_dict(),
                     "state": game_session.engine.public_state().to_dict(),
                 }
             )
-        cell, status = forced
-        result = game_session.engine.submit_verdict(cell, status)
-        return jsonify(
-            {
-                "stepped": True,
-                "cell": cell,
-                "result": result.to_dict(),
-                "state": game_session.engine.public_state().to_dict(),
-            }
-        )
 
     @app.errorhandler(CoreError)
     def handle_core_error(error: CoreError):

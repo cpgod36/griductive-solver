@@ -8,6 +8,7 @@ auxiliary variables, allocated separately for each clue in a knowledge base.
 from __future__ import annotations
 
 from itertools import combinations
+from math import comb
 
 from deduction.core import (
     Board,
@@ -84,6 +85,11 @@ def validate_clue(clue: Clue, board: Board) -> None:
             raise PuzzleFormatError("count k must be an integer")
         if not 0 <= clue.k <= len(cells):
             raise PuzzleFormatError(f"count k must be in 0..{len(cells)}, got {clue.k}")
+        n = len(cells)
+        _check_clause_budget(
+            (_at_most_size(n, clue.k) if clue.kind is not CountKind.AT_LEAST else 0)
+            + (_at_least_size(n, clue.k) if clue.kind is not CountKind.AT_MOST else 0)
+        )
     elif isinstance(clue, ParityClue):
         if not isinstance(clue.parity, Parity):
             raise PuzzleFormatError("parity must be a Parity value")
@@ -91,10 +97,47 @@ def validate_clue(clue: Clue, board: Board) -> None:
     elif isinstance(clue, CompareClue):
         if not isinstance(clue.relation, Relation):
             raise PuzzleFormatError("comparison relation must be a Relation value")
-        _validate_region(clue.left, board)
-        _validate_region(clue.right, board)
+        left = set(_validate_region(clue.left, board))
+        right = set(_validate_region(clue.right, board))
+        # Same reduction as _encode_compare: shared cells cancel out.
+        m, t = len(left ^ right), len(right - left)
+        sizes = {
+            Relation.MORE: _at_least_size(m, t + 1),
+            Relation.FEWER: _at_most_size(m, t - 1),
+            Relation.EQUAL: _at_least_size(m, t) + _at_most_size(m, t),
+        }
+        _check_clause_budget(sizes[clue.relation])
     else:
         raise TypeError(f"unsupported clue type: {type(clue).__name__}")
+
+
+# The direct (combinatorial) cardinality encoding grows like C(n, k). Regions in
+# this game are small (a row, a column, at most 8 neighbours), but a hand-made
+# puzzle could ask for "exactly 12 of 25 cells", about ten million clauses.
+# Such a clue is rejected instead of freezing the solver or the web server.
+MAX_CLAUSES_PER_CLUE = 100_000
+
+
+def _at_most_size(n: int, k: int) -> int:
+    """Number of clauses ``_at_most`` produces for n literals."""
+    if k < 0:
+        return 1
+    return 0 if k >= n else comb(n, k + 1)
+
+
+def _at_least_size(n: int, k: int) -> int:
+    """Number of clauses ``_at_least`` produces for n literals."""
+    if k <= 0:
+        return 0
+    return 1 if k > n else comb(n, n - k + 1)
+
+
+def _check_clause_budget(clauses: int) -> None:
+    if clauses > MAX_CLAUSES_PER_CLUE:
+        raise PuzzleFormatError(
+            f"clue would need {clauses} CNF clauses with the direct encoding "
+            f"(limit {MAX_CLAUSES_PER_CLUE}); use a smaller region"
+        )
 
 
 def _at_most(literals: tuple[int, ...], k: int) -> tuple[Clause, ...]:
