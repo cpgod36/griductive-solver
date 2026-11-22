@@ -49,8 +49,41 @@
     shakeCell: null,
     autoSolving: false,
     autoTimer: null,
+    autoRunId: 0,
+    busy: false,
     stepCounter: 0,
   };
+
+  /**
+   * Runs one server action at a time. Overlapping requests (double clicks, Step
+   * during Auto Solve, Load during a step) could otherwise apply out of order.
+   */
+  async function exclusive(task, { quiet = false } = {}) {
+    if (stateStore.busy) {
+      if (!quiet) {
+        setFeedback("Please wait for the current action to finish.", "warn");
+      }
+      return undefined;
+    }
+    stateStore.busy = true;
+    for (const control of [ui.btnLoad, ui.btnRestart, ui.btnHint, ui.btnStep, ui.puzzleUpload]) {
+      control.disabled = true;
+    }
+    try {
+      return await task();
+    } finally {
+      stateStore.busy = false;
+      for (const control of [ui.btnLoad, ui.btnRestart, ui.btnHint, ui.btnStep, ui.puzzleUpload]) {
+        control.disabled = false;
+      }
+    }
+  }
+
+  /** Feedback when no verdict can be proved: solved, stuck (all UNKNOWN) or inconsistent. */
+  function showNoMove(data) {
+    const tone = data.status === "SOLVED" ? "accepted" : data.status === "INCONSISTENT" ? "error" : "warn";
+    setFeedback(data.reason || "No forced move found.", tone);
+  }
 
   async function apiJson(url, options = {}) {
     const response = await fetch(url, {
@@ -262,6 +295,10 @@
       }
       if (selected === ch.cell) {
         card.classList.add("card--clue-source");
+        // The clue's own card can be counted by its clue (e.g. "row 1" on A1).
+        if (referencedSet.has(ch.cell)) {
+          card.classList.add("card--referenced");
+        }
       } else if (referencedSet.has(ch.cell)) {
         card.classList.add("card--referenced");
       }
@@ -437,6 +474,8 @@
         appendTrace(`${cell} ≠ ${status}`, "Rejected (CONTRADICTED): opposite status is forced.", "CRIMINAL");
       } else if (outcome === "INCONSISTENT") {
         setFeedback("INCONSISTENT: current public knowledge base is unsatisfiable.", "error");
+      } else if (outcome === "ALREADY_RESOLVED") {
+        setFeedback(`${cell} is already revealed.`, "warn");
       }
       renderBoard();
     } catch (err) {
@@ -455,7 +494,7 @@
         }
         setFeedback(`Hint: ${data.cell} can be proved ${data.status} from revealed clues.`, "accepted");
       } else {
-        setFeedback(data.reason || "No forced move found.", "warn");
+        showNoMove(data);
       }
       renderBoard();
     } catch (err) {
@@ -467,7 +506,16 @@
     const data = await apiJson("/api/game/step", { method: "POST", body: "{}" });
     if (!data.stepped) {
       stateStore.publicState = data.state;
-      setFeedback(data.reason || "No forced move remaining.", "warn");
+      showNoMove(data);
+      if (data.status && data.status !== "SOLVED") {
+        appendTrace(data.status, data.reason || "", data.status === "INCONSISTENT" ? "CRIMINAL" : "warn");
+      }
+      renderBoard();
+      return false;
+    }
+    if (data.result && data.result.outcome !== "ACCEPTED") {
+      stateStore.publicState = data.state;
+      setFeedback(`Step rejected by the engine: ${data.result.outcome}.`, "error");
       renderBoard();
       return false;
     }
@@ -487,14 +535,22 @@
     return !data.state.solved;
   }
 
-  async function runAutoSolveLoop() {
-    if (!stateStore.autoSolving) {
+  /** Each Auto Solve run has an id, so a loop left over from a stopped run ends itself. */
+  async function runAutoSolveLoop(runId) {
+    if (!stateStore.autoSolving || runId !== stateStore.autoRunId) {
+      return;
+    }
+    if (stateStore.busy) {
+      stateStore.autoTimer = setTimeout(() => runAutoSolveLoop(runId), 100);
       return;
     }
     try {
-      const shouldContinue = await runSingleStep();
+      const shouldContinue = await exclusive(runSingleStep, { quiet: true });
+      if (runId !== stateStore.autoRunId) {
+        return;
+      }
       if (shouldContinue && stateStore.autoSolving) {
-        stateStore.autoTimer = setTimeout(runAutoSolveLoop, AUTO_SOLVE_DELAY_MS);
+        stateStore.autoTimer = setTimeout(() => runAutoSolveLoop(runId), AUTO_SOLVE_DELAY_MS);
       } else {
         stopAutoSolve();
       }
@@ -515,10 +571,11 @@
       return;
     }
     stateStore.autoSolving = true;
+    stateStore.autoRunId += 1;
     ui.btnAutoSolve.textContent = "Stop";
     ui.btnAutoSolve.classList.remove("btn--accent");
     ui.btnAutoSolve.classList.add("btn--danger");
-    runAutoSolveLoop();
+    runAutoSolveLoop(stateStore.autoRunId);
   }
 
   async function loadSelectedPuzzle() {
@@ -551,16 +608,18 @@
   }
 
   async function init() {
-    ui.btnLoad.addEventListener("click", loadSelectedPuzzle);
-    ui.btnRestart.addEventListener("click", restartPuzzle);
-    ui.btnHint.addEventListener("click", runHint);
-    ui.btnStep.addEventListener("click", async () => {
+    ui.btnLoad.addEventListener("click", () => exclusive(loadSelectedPuzzle));
+    ui.btnRestart.addEventListener("click", () => exclusive(restartPuzzle));
+    ui.btnHint.addEventListener("click", () => exclusive(runHint));
+    ui.btnStep.addEventListener("click", () => {
       stopAutoSolve();
-      try {
-        await runSingleStep();
-      } catch (err) {
-        setFeedback(err.message, "error");
-      }
+      return exclusive(async () => {
+        try {
+          await runSingleStep();
+        } catch (err) {
+          setFeedback(err.message, "error");
+        }
+      });
     });
     ui.btnAutoSolve.addEventListener("click", toggleAutoSolve);
     ui.btnClearHighlight.addEventListener("click", () => {
@@ -573,14 +632,14 @@
       const target = stateStore.modalTargetCell;
       closeVerdictModal();
       if (target) {
-        submitVerdict(target, "INNOCENT");
+        exclusive(() => submitVerdict(target, "INNOCENT"));
       }
     });
     ui.modalBtnCriminal.addEventListener("click", () => {
       const target = stateStore.modalTargetCell;
       closeVerdictModal();
       if (target) {
-        submitVerdict(target, "CRIMINAL");
+        exclusive(() => submitVerdict(target, "CRIMINAL"));
       }
     });
     ui.modalBtnCancel.addEventListener("click", closeVerdictModal);
@@ -598,20 +657,22 @@
         return;
       }
       stopAutoSolve();
-      try {
-        const text = await file.text();
-        const puzzleData = JSON.parse(text);
-        const data = await apiJson("/api/game/load", {
-          method: "POST",
-          body: JSON.stringify({ puzzle_data: puzzleData, label: file.name }),
-        });
-        applyServerPayload(data, { clearTrace: true });
-        setFeedback(`Loaded custom puzzle "${data.puzzle_name}".`, "accepted");
-      } catch (err) {
-        setFeedback(`Failed to load puzzle: ${err.message}`, "error");
-      } finally {
-        ui.puzzleUpload.value = "";
-      }
+      await exclusive(async () => {
+        try {
+          const text = await file.text();
+          const puzzleData = JSON.parse(text);
+          const data = await apiJson("/api/game/load", {
+            method: "POST",
+            body: JSON.stringify({ puzzle_data: puzzleData, label: file.name }),
+          });
+          applyServerPayload(data, { clearTrace: true });
+          setFeedback(`Loaded custom puzzle "${data.puzzle_name}".`, "accepted");
+        } catch (err) {
+          setFeedback(`Failed to load puzzle: ${err.message}`, "error");
+        } finally {
+          ui.puzzleUpload.value = "";
+        }
+      });
     });
 
     try {

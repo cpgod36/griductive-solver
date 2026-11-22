@@ -95,7 +95,7 @@ def test_bad_puzzle_records_error_and_completed_agent_statistics(tmp_path):
     assert row.outcome == "ERROR"
     assert "PuzzleIntegrityError" in row.error
     assert row.deduction_steps == 0
-    assert row.sat_calls == 2
+    assert row.sat_calls == 16  # The 8 face-down cells were classified, 2 queries each.
     assert row.kb_revealed_cards == 1
 
 
@@ -116,7 +116,7 @@ def test_encoding_error_after_reveal_keeps_previous_kb_sizes(tmp_path):
     assert row.outcome == "ERROR"
     assert "PuzzleFormatError" in row.error
     assert row.deduction_steps == 1
-    assert row.sat_calls == 2
+    assert row.sat_calls == 16  # First step classified 8 cells; the second failed while encoding.
     assert row.kb_revealed_cards == 1
     assert row.num_clauses == initial_cnf.num_clauses
 

@@ -21,11 +21,21 @@
         return `column ${region.column}`;
       case "NEIGHBORS":
         return `neighbors of ${labelForCell(region.of, charMap)}`;
-      case "CELLS":
-        return `cells ${(region.cells || []).join(", ")}`;
+      case "CELLS": {
+        const cells = region.cells || [];
+        return `${cells.length === 1 ? "cell" : "cells"} ${cells.join(", ")}`;
+      }
       default:
         return String(region.type || "region");
     }
+  }
+
+  /** "Row 1 has" but "Cells A1, B2 have" / "Neighbors of X have". */
+  function regionSubject(region, charMap) {
+    const text = renderRegion(region, charMap);
+    const plural = region && (region.type === "CELLS" || region.type === "NEIGHBORS")
+      && !(region.type === "CELLS" && (region.cells || []).length === 1);
+    return `${text[0].toUpperCase()}${text.slice(1)} ${plural ? "have" : "has"}`;
   }
 
   function renderClue(clue, charMap) {
@@ -57,16 +67,17 @@
       }
       case "AT_MOST": {
         const regionText = renderRegion(clue.region, charMap);
+        if (clue.k === 0) {
+          return `No criminals in ${regionText}.`;
+        }
         const noun = clue.k === 1 ? "criminal" : "criminals";
         return `At most ${clue.k} ${noun} in ${regionText}.`;
       }
       case "PARITY": {
-        const regionText = renderRegion(clue.region, charMap);
         const parityWord = clue.parity === "ODD" ? "an odd" : "an even";
-        return `${regionText[0].toUpperCase()}${regionText.slice(1)} has ${parityWord} number of criminals.`;
+        return `${regionSubject(clue.region, charMap)} ${parityWord} number of criminals.`;
       }
       case "COMPARE": {
-        const left = renderRegion(clue.left, charMap);
         const right = renderRegion(clue.right, charMap);
         const relMap = {
           MORE: "more criminals than",
@@ -74,7 +85,7 @@
           EQUAL: "the same number of criminals as",
         };
         const phrase = relMap[clue.relation] || String(clue.relation);
-        return `${left[0].toUpperCase()}${left.slice(1)} has ${phrase} ${right}.`;
+        return `${regionSubject(clue.left, charMap)} ${phrase} ${right}.`;
       }
       default:
         return JSON.stringify(clue);

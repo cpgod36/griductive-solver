@@ -101,15 +101,26 @@ class DeductionStep:
 
     step_number: int  # 1-based.
     active_clues: tuple[CellId, ...]  # Host cells of clues face-up before this step.
-    sat_queries: tuple[SatQueryRecord, ...]  # Row-major, up to the forced cell.
+    sat_queries: tuple[SatQueryRecord, ...]  # Two per face-down cell, row-major.
     cell: CellId
     status: Status
     revealed_card: RevealedCard
     verdict_result: VerdictResult
+    # Every face-down cell before this step, row-major, with its entailment label.
+    classifications: tuple[tuple[CellId, Classification], ...] = ()
 
     @property
     def verdict(self) -> tuple[CellId, Status]:
         return (self.cell, self.status)
+
+    @property
+    def forced_cells(self) -> tuple[CellId, ...]:
+        """Cells whose status was forced at this step; the verdict is the first."""
+        return tuple(
+            cell
+            for cell, label in self.classifications
+            if label in (Classification.CRIMINAL, Classification.INNOCENT)
+        )
 
     @property
     def newly_revealed_clue(self) -> Clue:
@@ -123,6 +134,7 @@ class DeductionStep:
         return {
             "step_number": self.step_number,
             "active_clues": list(self.active_clues),
+            "classifications": {cell: label.value for cell, label in self.classifications},
             "sat_queries": [query.to_dict() for query in self.sat_queries],
             "verdict": {"cell": self.cell, "status": self.status.value},
             "newly_revealed_clue": self.newly_revealed_clue.to_dict(),
@@ -144,6 +156,8 @@ class DeductionTrace:
     status: TraceStatus
     final_queries: tuple[SatQueryRecord, ...] = ()
     rejected_outcome: VerdictOutcome | None = None  # Set only when ``REJECTED``.
+    # Labels of the face-down cells in the last attempt; all UNKNOWN when STUCK.
+    final_classifications: tuple[tuple[CellId, Classification], ...] = ()
 
     @property
     def is_solved(self) -> bool:
@@ -172,6 +186,7 @@ class DeductionTrace:
             "num_steps": self.num_steps,
             "steps": [step.to_dict() for step in self.steps],
             "final_queries": [query.to_dict() for query in self.final_queries],
+            "final_classifications": {cell: label.value for cell, label in self.final_classifications},
             "total_sat_calls": self.total_sat_calls,
             "total_stats": _stats_to_dict(self.total_stats),
         }
@@ -200,6 +215,7 @@ class _Attempt:
     queries: tuple[SatQueryRecord, ...]
     status: TraceStatus
     result: VerdictResult | None = None
+    classifications: tuple[tuple[CellId, Classification], ...] = ()
 
 
 class LogicAgent:
@@ -359,7 +375,12 @@ class LogicAgent:
     # ----------------------------------------------------------------- trace
 
     def _attempt(self, engine: GameEngine) -> _Attempt:
-        """Look for the first forced cell, submit it, and record every SAT query."""
+        """Classify every unresolved cell, then submit the first forced one (row-major).
+
+        Every face-down character gets a CRIMINAL / INNOCENT / UNKNOWN label from
+        two SAT queries, as spec 4.4 asks. If ``KB_t`` itself is UNSAT the first
+        cell is already INCONSISTENT, and so is every other, so the scan stops.
+        """
         state = engine.public_state()
         if state.is_solved:
             return _Attempt(queries=(), status=TraceStatus.SOLVED)
@@ -367,6 +388,7 @@ class LogicAgent:
         kb = self._kb_builder(state)
         board = state.board
         queries: list[SatQueryRecord] = []
+        classifications: list[tuple[CellId, Classification]] = []
 
         for cell in state.unresolved:
             var = variable_for_cell(cell, board)
@@ -377,16 +399,29 @@ class LogicAgent:
                 refuted[assumed] = not result.is_sat
 
             if refuted[Status.INNOCENT] and refuted[Status.CRIMINAL]:
-                return _Attempt(tuple(queries), TraceStatus.INCONSISTENT)
-            if refuted[Status.INNOCENT] or refuted[Status.CRIMINAL]:
-                status = Status.CRIMINAL if refuted[Status.INNOCENT] else Status.INNOCENT
-                verdict = engine.submit_verdict(cell, status)
-                if not verdict.accepted:
-                    return _Attempt(tuple(queries), TraceStatus.REJECTED, verdict)
-                next_status = TraceStatus.SOLVED if engine.is_solved else TraceStatus.STUCK
-                return _Attempt(tuple(queries), next_status, verdict)
+                classifications.append((cell, Classification.INCONSISTENT))
+                return _Attempt(tuple(queries), TraceStatus.INCONSISTENT, None, tuple(classifications))
+            if refuted[Status.INNOCENT]:
+                classifications.append((cell, Classification.CRIMINAL))
+            elif refuted[Status.CRIMINAL]:
+                classifications.append((cell, Classification.INNOCENT))
+            else:
+                classifications.append((cell, Classification.UNKNOWN))
 
-        return _Attempt(tuple(queries), TraceStatus.STUCK)
+        forced = [
+            (cell, Status(label.value))
+            for cell, label in classifications
+            if label in (Classification.CRIMINAL, Classification.INNOCENT)
+        ]
+        if not forced:
+            return _Attempt(tuple(queries), TraceStatus.STUCK, None, tuple(classifications))
+
+        cell, status = forced[0]
+        verdict = engine.submit_verdict(cell, status)
+        if not verdict.accepted:
+            return _Attempt(tuple(queries), TraceStatus.REJECTED, verdict, tuple(classifications))
+        next_status = TraceStatus.SOLVED if engine.is_solved else TraceStatus.STUCK
+        return _Attempt(tuple(queries), next_status, verdict, tuple(classifications))
 
     def step_with_trace(
         self, engine: GameEngine, step_number: int = 1
@@ -410,12 +445,23 @@ class LogicAgent:
             status=card.status,
             revealed_card=card,
             verdict_result=result,
+            classifications=attempt.classifications,
         )
 
     def step(self, engine: GameEngine) -> VerdictResult | None:
         """Perform one forced deduction step on ``engine``, or return ``None`` if stuck."""
         result, _ = self.step_with_trace(engine)
         return result
+
+    def advance(self, engine: GameEngine) -> tuple[TraceStatus, VerdictResult | None]:
+        """Perform one deduction step and say why it stopped when nothing was submitted.
+
+        Returns ``(STUCK or INCONSISTENT, None)`` when no verdict is provable,
+        ``(REJECTED, result)`` when the engine refused the verdict, and
+        ``(SOLVED or STUCK, result)`` after an accepted verdict.
+        """
+        attempt = self._attempt(engine)
+        return attempt.status, attempt.result
 
     def solve_with_trace(self, engine: GameEngine) -> DeductionTrace:
         """Run the no-guess deduction loop and return its full trace."""
@@ -433,6 +479,7 @@ class LogicAgent:
                     status=attempt.status,
                     final_queries=attempt.queries,
                     rejected_outcome=result.outcome if result is not None else None,
+                    final_classifications=attempt.classifications,
                 )
             card = result.card
             steps.append(
@@ -444,6 +491,7 @@ class LogicAgent:
                     status=card.status,
                     revealed_card=card,
                     verdict_result=result,
+                    classifications=attempt.classifications,
                 )
             )
 

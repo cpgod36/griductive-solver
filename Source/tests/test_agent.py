@@ -308,18 +308,24 @@ def test_trace_of_sample_core_3x3_has_right_steps_and_flip_order(sample_core_puz
         assert step.newly_revealed_clue == step.revealed_card.clue
         assert step.verdict_result.accepted
 
-        # Queries come in (INNOCENT, CRIMINAL) pairs, row-major, ending on the forced cell.
-        assert len(step.sat_queries) % 2 == 0
+        # Every face-down cell is classified: one (INNOCENT, CRIMINAL) query pair each, row-major.
+        face_down = [c for c in sample_core_puzzle.board.cells if c not in step.active_clues]
         assert all(isinstance(q, SatQueryRecord) for q in step.sat_queries)
-        assert [q.assumed_status for q in step.sat_queries[-2:]] == [
+        assert [q.cell for q in step.sat_queries] == [c for c in face_down for _ in range(2)]
+        assert [q.assumed_status for q in step.sat_queries] == [
             Status.INNOCENT, Status.CRIMINAL,
-        ]
-        assert step.sat_queries[-1].cell == step.cell
-        refuted = Status.INNOCENT if step.status is Status.CRIMINAL else Status.CRIMINAL
-        last_pair = {q.assumed_status: q.result_status for q in step.sat_queries[-2:]}
-        assert last_pair[refuted] is SatStatus.UNSAT
-        for q in step.sat_queries[:-2]:
-            assert q.result_status is SatStatus.SAT  # Earlier cells were UNKNOWN.
+        ] * len(face_down)
+        assert [cell for cell, _ in step.classifications] == face_down
+        for cell, label in step.classifications:
+            pair = {q.assumed_status: q.result_status for q in step.sat_queries if q.cell == cell}
+            expected = {
+                (SatStatus.UNSAT, SatStatus.SAT): Classification.CRIMINAL,
+                (SatStatus.SAT, SatStatus.UNSAT): Classification.INNOCENT,
+                (SatStatus.SAT, SatStatus.SAT): Classification.UNKNOWN,
+            }[(pair[Status.INNOCENT], pair[Status.CRIMINAL])]
+            assert label is expected
+        # The verdict is the first forced cell in row-major order.
+        assert step.forced_cells and step.forced_cells[0] == step.cell
 
     assert trace.total_sat_calls == sum(len(s.sat_queries) for s in trace.steps)
     assert trace.total_stats.propagations > 0
@@ -341,8 +347,10 @@ def test_trace_to_dict_is_json_serializable(sample_core_puzzle):
 
     step0 = data["steps"][0]
     assert set(step0) == {
-        "step_number", "active_clues", "sat_queries", "verdict", "newly_revealed_clue", "stats",
+        "step_number", "active_clues", "classifications", "sat_queries", "verdict",
+        "newly_revealed_clue", "stats",
     }
+    assert len(step0["classifications"]) == 8  # Every face-down cell at the start.
     assert step0["step_number"] == 1
     assert step0["active_clues"] == ["B3"]
     assert step0["verdict"] == {"cell": "A1", "status": "INNOCENT"}
@@ -426,7 +434,9 @@ def test_trace_reports_engine_rejection_with_its_real_outcome(sample_core_puzzle
     assert trace.status is TraceStatus.REJECTED
     assert trace.rejected_outcome is VerdictOutcome.NOT_PROVABLE
     assert trace.num_steps == 0
-    assert len(trace.final_queries) == 2  # A1 is forced at once, then refused.
+    # All 8 face-down cells are classified (2 queries each); A1, the first forced, is refused.
+    assert len(trace.final_queries) == 16
+    assert trace.final_classifications[0] == ("A1", Classification.INNOCENT)
     assert engine.public_state() == before
     assert trace.to_dict()["rejected_outcome"] == "NOT_PROVABLE"
 

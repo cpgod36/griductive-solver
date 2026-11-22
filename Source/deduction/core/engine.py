@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from enum import Enum
+import threading
 from typing import Any, Protocol, runtime_checkable
 
 from .board import CellId
@@ -69,14 +70,19 @@ class GameEngine:
             CharacterInfo(c.cell, c.name, c.occupation) for c in puzzle.characters
         )
         self._revealed: list[RevealedCard] = []
+        # A verdict is checked and then applied; the lock keeps that pair atomic
+        # when several threads (e.g. web requests) share one engine.
+        self._lock = threading.RLock()
         self.restart()
 
     def restart(self) -> None:
         """Return to the initial face-up cards."""
-        self._revealed = [self._card_at(cell) for cell in self._puzzle.initial]
+        with self._lock:
+            self._revealed = [self._card_at(cell) for cell in self._puzzle.initial]
 
     def public_state(self) -> PublicState:
-        return PublicState(self._puzzle.size, self._characters, tuple(self._revealed))
+        with self._lock:
+            return PublicState(self._puzzle.size, self._characters, tuple(self._revealed))
 
     @property
     def is_solved(self) -> bool:
@@ -87,6 +93,10 @@ class GameEngine:
 
         A rejected verdict leaves the game unchanged and reveals nothing.
         """
+        with self._lock:
+            return self._submit_verdict(cell, status)
+
+    def _submit_verdict(self, cell: CellId, status: Status) -> VerdictResult:
         state = self.public_state()
         if not state.board.contains(cell):
             raise InvalidCellError(f"cell {cell!r} is not on the board")
@@ -107,9 +117,8 @@ class GameEngine:
 
         card = self._card_at(cell)
         if card.status is not verdict:
-            raise PuzzleIntegrityError(
-                f"the verdict proved for {cell} disagrees with the puzzle data"
-            )
+            # Deliberately vague: naming the cell would tell the player its hidden status.
+            raise PuzzleIntegrityError("the puzzle data contradicts its own clues")
         self._revealed.append(card)
         return VerdictResult(VerdictOutcome.ACCEPTED, card)
 

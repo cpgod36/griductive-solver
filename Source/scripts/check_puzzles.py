@@ -29,6 +29,7 @@ if str(SOURCE_DIR) not in sys.path:
 
 from deduction.core import (  # noqa: E402
     CompareClue,
+    CoreError,
     CountClue,
     ExplicitRegion,
     GameEngine,
@@ -37,7 +38,7 @@ from deduction.core import (  # noqa: E402
     Status,
     load_puzzle,
 )
-from deduction.logic.agent import LogicAgent, TraceStatus  # noqa: E402
+from deduction.logic.agent import DeductionTrace, LogicAgent, TraceStatus  # noqa: E402
 from deduction.logic.encoder import build_knowledge_base, variable_for_cell  # noqa: E402
 from deduction.logic.evaluator import evaluate_clue  # noqa: E402
 from deduction.logic.uniqueness import check_uniqueness  # noqa: E402
@@ -148,7 +149,12 @@ def check_puzzle(
     # 4. Progressive no-guess deduction run with separate judge and agent instances.
     engine = GameEngine(puzzle, LogicAgent())
     agent = LogicAgent()
-    trace = agent.solve_with_trace(engine)
+    try:
+        trace = agent.solve_with_trace(engine)
+    except CoreError as error:
+        # Keep the row: the checks above already produced useful results.
+        errors.append(f"no-guess run raised {type(error).__name__}: {error}")
+        trace = DeductionTrace(steps=(), initial_cards=puzzle.initial, status=TraceStatus.REJECTED)
     expected_steps = puzzle.size * puzzle.size - len(puzzle.initial)
     if trace.status is not TraceStatus.SOLVED:
         errors.append(f"no-guess run ended with {trace.status.value} after {trace.num_steps} steps")

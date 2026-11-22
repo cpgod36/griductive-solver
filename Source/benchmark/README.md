@@ -10,7 +10,9 @@ python -m benchmark --puzzles puzzles --timeout 30 --output benchmark/results/be
 The runner processes every top-level `*.json` in filename order, with a fresh
 `LogicAgent` and `GameEngine` per puzzle. The engine has its own `LogicAgent`
 judge. Only the solving agent's SAT calls and `SolverStats` enter the counters.
-Every verdict goes through `engine.submit_verdict` via `agent.step`.
+Every verdict goes through `engine.submit_verdict` via `agent.advance`. At each
+step the agent classifies every face-down cell (two SAT calls per cell) and then
+submits the first forced one in row-major order.
 
 The output defaults to `benchmark/results/benchmark.csv`. An existing CSV is
 replaced; puzzle input files cannot be overwritten. The results directory is
@@ -20,8 +22,8 @@ gitignored. Each completed row is flushed before starting the next puzzle.
 
 | Column | Meaning |
 |---|---|
-| `path`, `puzzle_name` | Input file and puzzle name; the name is blank if loading fails. |
-| `outcome` | `SOLVED`, `STUCK`, `ERROR`, or `TIMEOUT`. |
+| `path`, `puzzle_name`, `size` | Input file relative to `Source/`, puzzle name and N; name and size are blank if loading fails. |
+| `outcome` | `SOLVED`, `STUCK`, `INCONSISTENT`, `ERROR`, or `TIMEOUT`. |
 | `kb_scope` | Always `last_encoded_public_kb`. |
 | `kb_revealed_cards` | Number of revealed cards in the last successfully encoded public state. |
 | `num_primary`, `num_auxiliary`, `num_clauses` | Sizes of that public KB, including units for revealed statuses, excluding temporary SAT assumptions. |
@@ -29,13 +31,14 @@ gitignored. Each completed row is flushed before starting the next puzzle.
 | `decisions`, `propagations`, `backtracks` | The agent's cumulative DPLL counters; use the definitions in `deduction/logic/dpll.py`. |
 | `deduction_steps` | Accepted verdicts, excluding initially face-up cards. |
 | `solver_runtime_seconds` | Sum of DPLL runtimes recorded by the solving agent; excludes the engine judge. |
-| `runtime_seconds` | Parent-observed elapsed time per puzzle, including worker startup, loading, encoding, checkpoints, solving and judge validation. |
-| `error` | Failure or timeout detail; empty for `SOLVED` and `STUCK`. |
+| `worker_seconds` | Time measured inside the worker: loading, encoding, solving and judge validation, without process start-up. Use this for size comparisons. |
+| `runtime_seconds` | Parent-observed elapsed time per puzzle; adds about 0.1 s of worker start-up to `worker_seconds`. |
+| `error` | Failure or timeout detail; empty for `SOLVED`, `STUCK` and `INCONSISTENT`. |
 
 For `SOLVED`, the measured KB contains all clues and all revealed statuses.
-For `STUCK`, it contains only the state reached without guessing. `STUCK` means
-the current Agent returned no forced verdict; its API also uses this result for
-an inconsistent public KB. `ERROR` covers invalid files, encoding failures,
+For `STUCK` and `INCONSISTENT`, it contains only the state reached without
+guessing. `STUCK` means every face-down card is UNKNOWN; `INCONSISTENT` means the
+public KB is unsatisfiable. `ERROR` covers invalid files, encoding failures,
 rejected verdicts, puzzle integrity failures and worker crashes.
 
 ## Timeouts and incomplete measurements

@@ -27,6 +27,9 @@ class CNF:
             raise ValueError("variable counts must not be negative")
         for clause in self.clauses:
             for literal in clause:
+                # type() rather than isinstance(): bool is an int subclass but not a literal.
+                if type(literal) is not int:
+                    raise ValueError(f"literal {literal!r} must be an int")
                 if literal == 0 or abs(literal) > self.num_vars:
                     raise ValueError(f"literal {literal} is outside 1..{self.num_vars}")
 

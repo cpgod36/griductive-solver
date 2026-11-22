@@ -2,13 +2,24 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import json
 from pathlib import Path
+import threading
 from typing import Callable
 from uuid import uuid4
 
-from deduction.core import GameEngine, Puzzle, VerdictJudge, load_puzzle, parse_puzzle
+from deduction.core import (
+    CoreError,
+    GameEngine,
+    Puzzle,
+    PuzzleFormatError,
+    VerdictJudge,
+    load_puzzle,
+    parse_puzzle,
+)
+from deduction.logic.encoder import validate_clue
+from deduction.logic.evaluator import evaluate_clue
 
 from .judge import create_default_judge
 
@@ -43,15 +54,33 @@ class GameSession:
     puzzle_name: str
     engine: GameEngine
     hint_judge: VerdictJudge
+    # Held by every request that reads and then changes this game.
+    lock: threading.Lock = field(default_factory=threading.Lock, repr=False)
 
 
 def default_puzzle_dirs() -> tuple[Path, ...]:
-    """Return puzzle search directories ordered from official puzzles to fixtures."""
+    """Return the puzzle directory shown in the GUI. Test fixtures are not listed."""
     source_root = Path(__file__).resolve().parents[2]
-    return (
-        source_root / "puzzles",
-        source_root / "tests" / "fixtures",
-    )
+    return (source_root / "puzzles",)
+
+
+def check_puzzle_consistency(puzzle: Puzzle) -> None:
+    """Reject a puzzle whose clues are invalid or false for its own stated statuses.
+
+    Run when a puzzle is loaded, so a bad upload fails at once with a clear
+    message instead of mid-game, where the error could hint at a hidden status.
+    """
+    board = puzzle.board
+    solution = {character.cell: character.status for character in puzzle.characters}
+    for character in puzzle.characters:
+        try:
+            validate_clue(character.clue, board)
+        except CoreError as error:
+            raise PuzzleFormatError(f"clue of {character.cell}: {error}") from None
+        if not evaluate_clue(character.clue, board, solution):
+            raise PuzzleFormatError(
+                f"clue of {character.cell} is false for the statuses stated in the puzzle"
+            )
 
 
 def discover_puzzles(puzzle_dirs: tuple[Path, ...] | list[Path] | None = None) -> list[PuzzleSummary]:
@@ -104,6 +133,7 @@ class SessionStore:
             judge_factory if judge_factory is not None else create_default_judge
         )
         self._sessions: dict[str, GameSession] = {}
+        self._sessions_lock = threading.Lock()
 
     def catalog(self) -> list[PuzzleSummary]:
         return discover_puzzles(self._puzzle_dirs)
@@ -113,13 +143,14 @@ class SessionStore:
         return items[0].id if items else None
 
     def get_or_create(self, session_id: str | None) -> GameSession:
-        if session_id and session_id in self._sessions:
-            return self._sessions[session_id]
+        with self._sessions_lock:
+            if session_id and session_id in self._sessions:
+                return self._sessions[session_id]
 
         sid = session_id or uuid4().hex
         default_id = self.default_puzzle_id()
         if default_id is None:
-            raise FileNotFoundError("no puzzle files found in puzzles/ or tests/fixtures/")
+            raise FileNotFoundError("no puzzle files found in the puzzle directory")
         return self.load_by_id(sid, default_id)
 
     def load_by_id(self, session_id: str, puzzle_id: str) -> GameSession:
@@ -134,6 +165,7 @@ class SessionStore:
         return self._start_session(session_id, label, puzzle)
 
     def _start_session(self, session_id: str, puzzle_id: str, puzzle: Puzzle) -> GameSession:
+        check_puzzle_consistency(puzzle)
         # Engine and hint use separate judge instances so stats/calls never mix.
         engine = GameEngine(puzzle, self._judge_factory())
         hint_judge = self._judge_factory()
@@ -144,5 +176,6 @@ class SessionStore:
             engine=engine,
             hint_judge=hint_judge,
         )
-        self._sessions[session_id] = game_session
+        with self._sessions_lock:
+            self._sessions[session_id] = game_session
         return game_session
