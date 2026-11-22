@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Griductive Solver — Deduction Caseboard</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/cards.css') }}" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand__seal">GS</div>
+        <div>
+          <h1 class="brand__title">Griductive Solver</h1>
+          <p class="brand__subtitle">No-Guess Propositional Deduction &amp; DPLL Caseboard</p>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <div class="puzzle-picker">
+          <select id="puzzle-select" class="select-input" aria-label="Select puzzle"></select>
+          <button id="btn-load" class="btn" type="button">Load</button>
+        </div>
+
+        <label class="btn" for="puzzle-upload" title="Load a puzzle JSON file from disk">
+          Upload JSON
+        </label>
+        <input id="puzzle-upload" type="file" accept=".json,application/json" hidden />
+
+        <button id="btn-restart" class="btn" type="button">Restart</button>
+        <button id="btn-hint" class="btn btn--primary" type="button">Hint</button>
+        <button id="btn-step" class="btn" type="button">Step</button>
+        <button id="btn-autosolve" class="btn btn--accent" type="button">Auto Solve</button>
+      </div>
+    </header>
+
+    <section class="status-strip" aria-live="polite">
+      <div class="status-pills">
+        <span class="pill">Puzzle: <strong id="meta-puzzle-name">—</strong></span>
+        <span class="pill">Grid: <strong id="meta-grid-size">—</strong></span>
+        <span class="pill" id="pill-progress">Revealed: <strong id="meta-progress">0/0</strong></span>
+      </div>
+      <div id="feedback-banner" class="feedback-banner">
+        Select a face-down card to declare Innocent or Criminal, or click any revealed clue to highlight its region.
+      </div>
+    </section>
+
+    <main class="workspace">
+      <section class="board-stage" aria-label="Puzzle board">
+        <div class="board-frame">
+          <div class="board-corner" aria-hidden="true">#</div>
+          <div id="col-headers" class="col-headers"></div>
+          <div id="row-headers" class="row-headers"></div>
+          <div id="board-grid" class="board-grid"></div>
+        </div>
+      </section>
+
+      <aside class="sidebar">
+        <section class="panel">
+          <div class="panel__header">
+            <h2 class="panel__title">Clue Inspector</h2>
+            <button id="btn-clear-highlight" class="btn" type="button" hidden>Clear Highlight</button>
+          </div>
+          <div id="inspector-body" class="inspector-body">
+            <p class="inspector-empty">
+              Click any face-up card to inspect its statement and highlight every cell it references on the grid.
+            </p>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel__header">
+            <h2 class="panel__title">Deduction Log</h2>
+          </div>
+          <ol id="trace-list" class="trace-list"></ol>
+        </section>
+
+        <section class="panel">
+          <div class="panel__header">
+            <h2 class="panel__title">Legend</h2>
+          </div>
+          <div class="legend">
+            <span class="legend__item"><i class="swatch swatch--hidden"></i> Face-down</span>
+            <span class="legend__item"><i class="swatch swatch--innocent"></i> Innocent</span>
+            <span class="legend__item"><i class="swatch swatch--criminal"></i> Criminal</span>
+            <span class="legend__item"><i class="swatch swatch--ref"></i> Clue Scope / Hint</span>
+          </div>
+        </section>
+      </aside>
+    </main>
+  </div>
+
+  <div id="verdict-modal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div id="modal-backdrop" class="modal__backdrop"></div>
+    <div class="modal__dialog">
+      <div class="modal__header">
+        <div class="modal__identity">
+          <div id="modal-avatar" class="modal__avatar"></div>
+          <div>
+            <div class="modal__title-row">
+              <span id="modal-cell" class="card__cell">A1</span>
+              <h2 id="modal-title" class="modal__title">Character</h2>
+            </div>
+            <p id="modal-occupation" class="modal__occupation">Occupation</p>
+          </div>
+        </div>
+        <button id="modal-btn-close" class="modal__close" type="button" aria-label="Close popup">&times;</button>
+      </div>
+
+      <p class="modal__prompt">
+        Select the verdict forced by the current public clues. Guessing is rejected without revealing the card.
+      </p>
+
+      <div class="modal__actions">
+        <button id="modal-btn-innocent" class="verdict-btn verdict-btn--innocent verdict-btn--lg" type="button">
+          Declare Innocent
+        </button>
+        <button id="modal-btn-criminal" class="verdict-btn verdict-btn--criminal verdict-btn--lg" type="button">
+          Declare Criminal
+        </button>
+      </div>
+
+      <div class="modal__footer">
+        <button id="modal-btn-cancel" class="btn" type="button">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='js/portraits.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/clue_renderer.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

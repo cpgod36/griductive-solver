@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="128" height="128">
+  <!-- Layer: tool/tool_instrument.svg (Musical Lyre / Strings) -->
+  <g transform="translate(41, 41)">
+    <circle cx="10.5" cy="10.5" r="9.8" fill="#1b130e" stroke="#e6b35c" stroke-width="1.5"/>
+    <g fill="none" stroke="#f5d38c" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M7 6.5 C6 10.5 7.5 14.5 10.5 14.5 C13.5 14.5 15 10.5 14 6.5"/>
+      <line x1="9.2" y1="6.8" x2="9.2" y2="14.2"/>
+      <line x1="11.8" y1="6.8" x2="11.8" y2="14.2"/>
+      <line x1="6.2" y1="6.5" x2="14.8" y2="6.5"/>
+    </g>
+  </g>
+</svg>

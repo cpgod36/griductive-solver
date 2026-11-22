@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="128" height="128">
+  <!-- Layer: tool/tool_textile.svg (Tailor Shears) -->
+  <g transform="translate(41, 41)">
+    <circle cx="10.5" cy="10.5" r="9.8" fill="#1b130e" stroke="#e6b35c" stroke-width="1.5"/>
+    <g fill="none" stroke="#f5d38c" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="7.2" cy="8" r="1.7"/>
+      <circle cx="7.2" cy="13" r="1.7"/>
+      <line x1="8.8" y1="8.8" x2="15.5" y2="13.5"/>
+      <line x1="8.8" y1="12.2" x2="15.5" y2="7.5"/>
+    </g>
+  </g>
+</svg>
