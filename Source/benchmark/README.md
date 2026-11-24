@@ -60,3 +60,67 @@ Exit codes are `0` if every puzzle is solved, `1` if any puzzle is stuck, fails 
 times out, and `2` for invalid arguments or CSV/directory setup errors. Failed and
 timed-out puzzles remain in the CSV. Empty or missing input directories are
 explicit errors. This benchmark does not run the separate uniqueness checker.
+
+## Repeated measurements, tables and figures
+
+Run the experiment exporter from `Source/` with the same project venv:
+
+```bash
+python -m benchmark.report --puzzles puzzles --repeats 10 --timeout 30 --output benchmark/results/2026-11-24
+```
+
+Choose a **new output directory** for every experiment. The exporter refuses to
+overwrite an existing directory, preserving earlier measurements. It runs the
+existing benchmark sequentially with a fresh worker for every puzzle and repeat;
+there is no discarded warm-up run. Ten repeats is a measurement choice, not a
+course requirement. Matplotlib is already in `requirements.txt`. On a headless
+machine it uses the Agg backend; if the default Matplotlib cache is read-only,
+set `MPLCONFIGDIR` to a writable temporary directory.
+
+The output contains:
+
+- `run_01.csv`, …: raw rows from each repeat, including every failure/timeout.
+- `summary.csv`: one row per puzzle **and outcome**, with the number of matching
+  runs, total attempts, counter ranges, and runtime median/min/max in milliseconds.
+- `report.md`: Vietnamese methodology, result tables, observations and limitations.
+- `runtime.png` / `runtime.svg`: worker time and Agent DPLL time, shown
+  separately; bars are medians and whiskers are min–max, not confidence intervals.
+- `search.png` / `search.svg`: SAT calls, decisions, propagations and backtracks.
+- `encoding.png` / `encoding.svg`: clauses and auxiliary variables in the final public KB.
+- `metadata.json`: timestamps, Python/OS/Matplotlib versions, processor identifier,
+  repeat/timeout settings, Git HEAD if available, and SHA-256 hashes of the puzzle
+  inputs and the actual Python source. Source hashes also cover uncommitted code;
+  Git HEAD alone does not identify a modified working tree.
+
+Plots include only `SOLVED` attempts. `STUCK`, `ERROR` and `TIMEOUT` remain in
+separate table rows and all raw CSVs; they never enter solved timing medians.
+Partial checkpoint metrics retain their limitations described above. A group
+with unknown CNF sizes says `unknown`; a changing counter is shown as a range
+rather than silently averaged. Every repeat must use the same puzzle paths,
+without duplicates. Keep puzzle files and source unchanged during measurement.
+If a run is interrupted, already flushed raw rows and the initial metadata remain;
+summary tables and charts require all repeats to finish.
+
+Exit codes match the runner: `0` if all attempts solve, `1` if any does not, and
+`2` for invalid settings or output errors. Generated files stay under the
+gitignored results directory and should not be committed.
+
+The committed corpus contains nine puzzles: four 3×3, three 4×4 and two 5×5.
+`worker_seconds` excludes process startup and includes the engine judge;
+`solver_runtime_seconds` counts only the solving agent's DPLL work. These are
+the timing columns used in summary tables and charts. Parent-observed
+`runtime_seconds` remains in raw CSVs but is not used for performance comparisons.
+This exporter does not certify puzzle uniqueness; run
+`python scripts/check_puzzles.py` for independent puzzle validation.
+
+To demonstrate timeouts without dropping any puzzle from the CSV:
+
+```bash
+python -m benchmark --timeout 0.3 --output benchmark/results/timeout-demo.csv
+```
+
+This command is expected to return exit code `1` when any puzzle times out.
+The 0.3-second limit includes process startup; timeout checkpoint counters and
+worker/solver runtimes are lower bounds, not completed measurements. The
+number of timeouts can vary by machine and load. See
+[`docs/BAO_CAO_NGHIA.md`](../../docs/BAO_CAO_NGHIA.md) for the measured report.
