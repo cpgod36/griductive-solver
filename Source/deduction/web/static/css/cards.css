@@ -1,18 +1,43 @@
-/* Original vintage dossier card design, 3D flip transition, and clue-highlight states */
+/* AAA Detective Suspect Polaroids, Embossed Dossiers, 3D Pushpins & Modals */
 
 .card {
   position: relative;
-  min-height: 168px;
+  min-height: 164px;
   perspective: 1100px;
-  transition: opacity 0.2s ease, transform 0.2s ease;
+  transition: opacity 0.22s ease, transform 0.16s ease, filter 0.22s ease;
 }
 
 .board-grid--size-4 .card {
-  min-height: 146px;
+  min-height: 148px;
 }
 
 .board-grid--size-5 .card {
-  min-height: 128px;
+  min-height: 134px;
+}
+
+/* 3D Metallic & Enamel Corkboard Pushpin at top-center (anchor point for Red Yarn!) */
+.card::before {
+  content: "";
+  position: absolute;
+  top: -4px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 32%, #ffd7cf 0%, #d94335 55%, #5c120b 100%);
+  border: 1px solid rgba(255, 232, 224, 0.45);
+  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.85);
+  z-index: 8;
+  pointer-events: none;
+}
+
+.card--innocent::before {
+  background: radial-gradient(circle at 35% 32%, #c9fce4 0%, #2f8a5e 58%, #133c28 100%);
+}
+
+.card--criminal::before {
+  background: radial-gradient(circle at 35% 32%, #ffb0a6 0%, #e0483a 58%, #54100a 100%);
 }
 
 .card__inner {
@@ -21,16 +46,19 @@
   height: 100%;
   min-height: inherit;
   border-radius: var(--radius-md);
-  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease;
+  transition: transform 0.48s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease;
 }
 
 .card--just-revealed .card__inner {
-  animation: cardRevealFlip 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: cardRevealFlip 0.58s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @keyframes cardRevealFlip {
   0% {
-    transform: rotateY(90deg) scale(0.96);
+    transform: rotateY(90deg) scale(0.93);
+  }
+  65% {
+    transform: rotateY(-5deg) scale(1.02);
   }
   100% {
     transform: rotateY(0deg) scale(1);
@@ -43,76 +71,103 @@
 
 @keyframes cardShake {
   0%, 100% { transform: translateX(0); }
-  20% { transform: translateX(-5px); }
-  45% { transform: translateX(5px); }
-  70% { transform: translateX(-3px); }
+  20% { transform: translateX(-6px) rotate(-1deg); }
+  45% { transform: translateX(6px) rotate(1deg); }
+  70% { transform: translateX(-4px); }
 }
 
 .card__surface {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 8px;
+  gap: 7px;
   height: 100%;
   min-height: inherit;
-  padding: 10px 11px;
+  padding: 12px 10px 9px;
   border-radius: var(--radius-md);
-  box-shadow: var(--shadow-card);
-  border: 1.5px solid transparent;
+  border: 1px solid transparent;
+  transition: transform 0.14s ease, box-shadow 0.18s ease, border-color 0.18s ease;
 }
 
-/* Face-down sealed walnut & leather dossier */
+/* Sealed Classified Dark Leather & Brass Suspect File */
 .card--hidden {
   cursor: pointer;
 }
 
 .card--hidden .card__surface {
   background:
+    radial-gradient(circle at 50% 0%, rgba(245, 208, 138, 0.08), transparent 65%),
     repeating-linear-gradient(
       -45deg,
-      rgba(230, 179, 92, 0.04),
-      rgba(230, 179, 92, 0.04) 8px,
-      transparent 8px,
-      transparent 16px
+      rgba(229, 178, 93, 0.035),
+      rgba(229, 178, 93, 0.035) 7px,
+      transparent 7px,
+      transparent 14px
     ),
-    linear-gradient(170deg, #36261b 0%, #241911 100%);
-  border-color: rgba(185, 147, 100, 0.35);
-  color: var(--text-primary);
+    linear-gradient(175deg, #352318 0%, #1d130d 100%);
+  border-color: rgba(235, 194, 122, 0.34);
+  box-shadow:
+    0 5px 0 #0e0805,
+    0 10px 22px rgba(0, 0, 0, 0.62),
+    inset 0 1px 0 rgba(255, 238, 196, 0.14);
+  color: var(--text-ivory);
 }
 
 .card--hidden:hover .card__surface,
 .card--hidden:focus-visible .card__surface {
-  border-color: var(--accent-brass);
-  transform: translateY(-2px);
-  box-shadow: 0 14px 30px rgba(8, 5, 3, 0.68), 0 0 0 1px rgba(230, 179, 92, 0.35);
+  border-color: var(--gold-light);
+  transform: translateY(-3px);
+  box-shadow:
+    0 8px 0 #0e0805,
+    0 16px 30px rgba(0, 0, 0, 0.75),
+    0 0 18px rgba(229, 178, 93, 0.18);
+}
+
+.card--hidden:active .card__surface {
+  transform: translateY(1px);
+  box-shadow: 0 2px 0 #0e0805, 0 5px 12px rgba(0, 0, 0, 0.55);
 }
 
 .card--hidden:focus-visible {
   outline: none;
 }
 
-/* Face-up Innocent crisp white dossier */
+/* Revealed Innocent Archival Linen Testimony Dossier */
 .card--innocent .card__surface {
-  background: linear-gradient(170deg, #ffffff 0%, var(--paper-innocent) 100%);
-  border-color: #d4d4d8;
+  background: linear-gradient(175deg, #fffdf7 0%, var(--paper-innocent) 100%);
+  border-color: #6ab892;
+  box-shadow:
+    0 5px 0 #8a8172,
+    0 10px 22px rgba(0, 0, 0, 0.55);
   color: var(--paper-ink);
   cursor: pointer;
 }
 
-/* Face-up Criminal charcoal black-gray dossier */
+.card--innocent:hover .card__surface {
+  transform: translateY(-2px);
+}
+
+/* Revealed Criminal Noir Mugshot Dossier */
 .card--criminal .card__surface {
-  background: linear-gradient(170deg, #2b2b30 0%, var(--paper-criminal) 100%);
-  border-color: var(--accent-criminal-border);
-  color: #f4f4f5;
+  background: linear-gradient(175deg, #2b2930 0%, var(--paper-criminal) 100%);
+  border-color: var(--crimson-bright);
+  box-shadow:
+    0 5px 0 #0b0b0e,
+    0 10px 24px rgba(0, 0, 0, 0.68);
+  color: #f5f5f7;
   cursor: pointer;
 }
 
-/* Header inside each card */
+.card--criminal:hover .card__surface {
+  transform: translateY(-2px);
+}
+
+/* Suspect Header & Framed Polaroid Portrait */
 .card__header {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 8px;
+  gap: 6px;
 }
 
 .card__identity {
@@ -124,27 +179,33 @@
 
 .card-avatar {
   position: relative;
-  width: 38px;
-  height: 38px;
+  width: 42px;
+  height: 42px;
   flex-shrink: 0;
-  border-radius: 8px;
+  border-radius: 9px;
   display: grid;
   place-items: center;
-  background: rgba(230, 179, 92, 0.14);
-  border: 1px solid rgba(230, 179, 92, 0.34);
-  color: var(--accent-brass-glow);
+  background: radial-gradient(circle at 50% 35%, rgba(248, 223, 157, 0.22), rgba(14, 9, 6, 0.72));
+  border: 1.5px solid var(--border-gold);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.55);
+  color: var(--gold-light);
   overflow: hidden;
 }
 
+.board-grid--size-5 .card-avatar {
+  width: 34px;
+  height: 34px;
+}
+
 .card--innocent .card-avatar {
-  background: rgba(24, 24, 27, 0.08);
-  border-color: rgba(24, 24, 27, 0.22);
+  background: #eae4d7;
+  border-color: rgba(50, 138, 98, 0.48);
   color: #18181b;
 }
 
 .card--criminal .card-avatar {
-  background: rgba(244, 244, 245, 0.1);
-  border-color: rgba(161, 161, 170, 0.35);
+  background: #121216;
+  border-color: rgba(224, 72, 58, 0.58);
   color: #e4e4e7;
 }
 
@@ -177,17 +238,26 @@
 
 .card__name {
   margin: 0;
-  font-size: 0.94rem;
+  font-family: var(--font-display);
+  font-size: 0.92rem;
   font-weight: 700;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
+.board-grid--size-5 .card__name {
+  font-size: 0.8rem;
+}
+
 .card__occupation {
   margin: 0;
-  font-size: 0.74rem;
-  color: var(--text-secondary);
+  font-size: 0.7rem;
+  letter-spacing: 0.02em;
+  color: var(--text-parchment);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .card--revealed .card__occupation {
@@ -195,75 +265,96 @@
 }
 
 .card--criminal .card__occupation {
-  color: #a1a1aa;
+  color: #b4b4be;
 }
 
 .card__cell {
   font-family: var(--font-mono);
-  font-size: 0.72rem;
-  font-weight: 700;
+  font-size: 0.67rem;
+  font-weight: 800;
   padding: 2px 6px;
-  border-radius: 4px;
-  background: rgba(18, 13, 9, 0.65);
-  color: var(--accent-brass-glow);
+  border-radius: 5px;
+  background: rgba(10, 7, 5, 0.76);
+  border: 1px solid var(--border-hairline);
+  color: var(--gold-light);
   flex-shrink: 0;
 }
 
 .card--innocent .card__cell {
-  background: rgba(24, 24, 27, 0.1);
+  background: rgba(27, 23, 20, 0.08);
+  border-color: rgba(27, 23, 20, 0.18);
   color: #27272a;
 }
 
 .card--criminal .card__cell {
-  background: rgba(255, 255, 255, 0.12);
-  color: #e4e4e7;
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.2);
+  color: #f4f4f5;
 }
 
-/* Status Stamp & Clue Text */
+/* Engraved Ink Verdict Stamp & Testimony Slip */
 .card__stamp {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   align-self: flex-start;
   font-family: var(--font-mono);
-  font-size: 0.68rem;
-  font-weight: 800;
-  letter-spacing: 0.08em;
+  font-size: 0.64rem;
+  font-weight: 900;
+  letter-spacing: 0.1em;
   padding: 2px 7px;
   border-radius: 4px;
   text-transform: uppercase;
+  transform: rotate(-1.8deg);
+}
+
+.card--just-revealed .card__stamp {
+  animation: stampSlam 0.36s cubic-bezier(0.22, 1, 0.36, 1) 0.18s both;
+}
+
+@keyframes stampSlam {
+  0% { opacity: 0; transform: scale(1.75) rotate(-8deg); }
+  100% { opacity: 1; transform: scale(1) rotate(-1.8deg); }
 }
 
 .card__stamp--innocent {
-  background: #ffffff;
-  color: #18181b;
-  border: 1px solid #a1a1aa;
+  background: rgba(50, 138, 98, 0.12);
+  color: #1c6642;
+  border: 1.5px solid #2f855a;
 }
 
 .card__stamp--criminal {
-  background: #141416;
-  color: #f4f4f5;
-  border: 1px solid #52525b;
+  background: rgba(224, 72, 58, 0.2);
+  color: #ff9c91;
+  border: 1.5px solid var(--crimson-bright);
 }
 
 .card__clue {
   margin: 0;
-  font-size: 0.8rem;
-  line-height: 1.35;
-  font-weight: 500;
+  padding: 6px 7px;
+  border-radius: 6px;
+  background: rgba(27, 23, 20, 0.055);
+  border-left: 2.5px solid rgba(50, 138, 98, 0.6);
+  font-size: 0.76rem;
+  line-height: 1.33;
+  font-weight: 600;
   color: var(--paper-ink);
 }
 
 .card--criminal .card__clue {
+  background: rgba(255, 255, 255, 0.065);
+  border-left-color: var(--crimson-bright);
   color: #f4f4f5;
 }
 
 .board-grid--size-5 .card__clue {
-  font-size: 0.74rem;
+  font-size: 0.69rem;
+  padding: 4px 6px;
 }
 
 .card__footer-hint {
-  font-size: 0.68rem;
+  font-size: 0.64rem;
+  font-weight: 600;
   color: var(--paper-muted);
   display: flex;
   align-items: center;
@@ -274,66 +365,30 @@
   color: #a1a1aa;
 }
 
-/* Sealed prompt on face-down cards */
+/* Classified Interrogate Bar on Sealed Cards */
 .card__sealed-hint {
   margin-top: auto;
-  padding-top: 8px;
-  border-top: 1px dashed rgba(185, 147, 100, 0.28);
-  font-size: 0.74rem;
-  font-weight: 600;
-  color: var(--accent-trench);
+  padding: 5px 8px;
+  border-radius: 6px;
+  background: rgba(10, 7, 5, 0.52);
+  border: 1px dashed rgba(235, 194, 122, 0.34);
+  font-size: 0.69rem;
+  font-weight: 700;
+  color: var(--gold-light);
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 4px;
 }
 
 .card--hidden:hover .card__sealed-hint {
-  color: var(--accent-brass-glow);
+  background: rgba(229, 178, 93, 0.16);
+  border-style: solid;
 }
 
-.verdict-btn {
-  border: 1px solid transparent;
-  border-radius: var(--radius-sm);
-  padding: 6px 4px;
-  font-size: 0.74rem;
-  font-weight: 700;
-  font-family: inherit;
-  cursor: pointer;
-  transition: background-color 0.14s ease, transform 0.1s ease;
-}
-
-.verdict-btn--lg {
-  padding: 12px 14px;
-  font-size: 0.92rem;
-}
-
-.verdict-btn:hover {
-  transform: translateY(-1px);
-}
-
-.verdict-btn--innocent {
-  background: #f5f5f3;
-  border-color: #d4d4d8;
-  color: #18181b;
-}
-
-.verdict-btn--innocent:hover {
-  background: #ffffff;
-  border-color: #ffffff;
-}
-
-.verdict-btn--criminal {
-  background: #27272a;
-  border-color: #52525b;
-  color: #f4f4f5;
-}
-
-.verdict-btn--criminal:hover {
-  background: #3a3a40;
-  border-color: #71717a;
-}
-
-/* Verdict Popup Modal */
+/* =========================================================================
+   AAA DIALOG MODALS (INTERROGATION, CASE CLOSED, FIELD MANUAL)
+   ========================================================================= */
 .modal[hidden] {
   display: none;
 }
@@ -341,7 +396,7 @@
 .modal {
   position: fixed;
   inset: 0;
-  z-index: 50;
+  z-index: 60;
   display: grid;
   place-items: center;
   padding: 16px;
@@ -350,34 +405,52 @@
 .modal__backdrop {
   position: absolute;
   inset: 0;
-  background: rgba(10, 7, 5, 0.74);
-  backdrop-filter: blur(4px);
+  background: rgba(5, 4, 4, 0.82);
+  backdrop-filter: blur(6px);
 }
 
 .modal__dialog {
   position: relative;
   z-index: 1;
-  width: min(420px, 100%);
+  width: min(435px, 100%);
   background:
-    radial-gradient(circle at 50% 0%, rgba(230, 179, 92, 0.12), transparent 65%),
-    linear-gradient(170deg, #2b1e15 0%, #1c130d 100%);
-  border: 1.5px solid rgba(230, 179, 92, 0.52);
-  border-radius: var(--radius-lg);
-  padding: 20px;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75);
-  color: var(--text-primary);
-  animation: modalPopIn 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+    radial-gradient(circle at 50% 0%, rgba(248, 223, 157, 0.16), transparent 62%),
+    linear-gradient(175deg, #2d1e15 0%, #160f0a 100%);
+  border: 1px solid var(--border-gold-bright);
+  border-radius: var(--radius-xl);
+  padding: 22px;
+  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.88), inset 0 1px 0 rgba(255, 240, 196, 0.2);
+  color: var(--text-ivory);
+  animation: modalPopIn 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.modal__dialog--manual {
+  width: min(510px, 100%);
+}
+
+.modal__dialog--victory {
+  text-align: center;
 }
 
 @keyframes modalPopIn {
   from {
     opacity: 0;
-    transform: scale(0.95) translateY(6px);
+    transform: scale(0.94) translateY(10px);
   }
   to {
     opacity: 1;
     transform: scale(1) translateY(0);
   }
+}
+
+.modal__eyebrow {
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  color: var(--gold-mid);
+  margin-bottom: 8px;
 }
 
 .modal__header {
@@ -394,13 +467,9 @@
 }
 
 .modal__avatar .card-avatar {
-  width: 52px;
-  height: 52px;
-}
-
-.modal__avatar .card-avatar__svg {
-  width: 100%;
-  height: 100%;
+  width: 64px;
+  height: 64px;
+  border-radius: 13px;
 }
 
 .modal__title-row {
@@ -411,37 +480,38 @@
 
 .modal__title {
   margin: 0;
-  font-size: 1.15rem;
+  font-family: var(--font-display);
+  font-size: 1.22rem;
   font-weight: 700;
 }
 
 .modal__occupation {
-  margin: 2px 0 0;
-  font-size: 0.85rem;
-  color: var(--text-secondary);
+  margin: 3px 0 0;
+  font-size: 0.83rem;
+  color: var(--text-parchment);
 }
 
 .modal__close {
-  background: transparent;
-  border: 1px solid var(--border-subtle);
-  color: var(--text-secondary);
-  border-radius: var(--radius-sm);
-  width: 30px;
-  height: 30px;
-  font-size: 1.2rem;
+  background: rgba(14, 9, 6, 0.65);
+  border: 1px solid var(--border-hairline);
+  color: var(--text-parchment);
+  border-radius: 8px;
+  width: 32px;
+  height: 32px;
+  font-size: 1.25rem;
   line-height: 1;
   cursor: pointer;
 }
 
 .modal__close:hover {
-  color: var(--text-primary);
-  border-color: var(--accent-brass);
+  color: var(--text-ivory);
+  border-color: var(--gold-mid);
 }
 
 .modal__prompt {
   margin: 14px 0 16px;
-  font-size: 0.88rem;
-  color: var(--text-secondary);
+  font-size: 0.85rem;
+  color: var(--text-parchment);
 }
 
 .modal__actions {
@@ -450,37 +520,183 @@
   gap: 10px;
 }
 
+.verdict-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border-radius: var(--radius-md);
+  font-weight: 800;
+  font-family: inherit;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: transform 0.12s ease, filter 0.14s ease, box-shadow 0.12s ease;
+}
+
+.verdict-btn--lg {
+  padding: 13px 12px;
+  font-size: 0.82rem;
+}
+
+.verdict-btn--innocent {
+  background: linear-gradient(180deg, #ffffff 0%, #e4f3eb 100%);
+  border: 1.5px solid #48a878;
+  color: #164e33;
+  box-shadow: 0 4px 0 #266345;
+}
+
+.verdict-btn--innocent:hover {
+  filter: brightness(1.03);
+  transform: translateY(-1px);
+}
+
+.verdict-btn--criminal {
+  background: linear-gradient(180deg, #3c2222 0%, #201315 100%);
+  border: 1.5px solid var(--crimson-bright);
+  color: #ffd7d2;
+  box-shadow: 0 4px 0 #52130e;
+}
+
+.verdict-btn--criminal:hover {
+  filter: brightness(1.1);
+  transform: translateY(-1px);
+}
+
 .modal__footer {
   margin-top: 14px;
   display: flex;
   justify-content: flex-end;
 }
 
-/* Clue Highlighting & Hint Target States */
+/* Victory Case Closed Modal */
+.victory-stamp {
+  display: inline-block;
+  margin-bottom: 8px;
+  padding: 5px 16px;
+  border: 2.5px solid var(--emerald-bright);
+  border-radius: 7px;
+  color: var(--emerald-bright);
+  font-family: var(--font-mono);
+  font-size: 0.88rem;
+  font-weight: 900;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  transform: rotate(-4deg);
+  box-shadow: 0 0 24px rgba(106, 219, 168, 0.28);
+}
+
+.victory-heading {
+  margin: 4px 0 0;
+  font-family: var(--font-display);
+  font-size: 1.58rem;
+  color: var(--gold-light);
+}
+
+.victory-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.victory-stat {
+  padding: 9px;
+  border-radius: var(--radius-sm);
+  background: rgba(10, 7, 5, 0.65);
+  border: 1px solid var(--border-hairline);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.victory-stat__label {
+  font-size: 0.66rem;
+  text-transform: uppercase;
+  font-family: var(--font-mono);
+  color: var(--text-muted);
+}
+
+.victory-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+/* Field Manual Rules */
+.manual-rules {
+  margin-top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.manual-rule {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: rgba(10, 7, 5, 0.58);
+  border: 1px solid var(--border-hairline);
+}
+
+.manual-rule__num {
+  min-width: 26px;
+  text-align: center;
+  font-family: var(--font-display);
+  font-size: 0.82rem;
+  font-weight: 700;
+  padding: 3px 6px;
+  border-radius: 5px;
+  background: var(--gold-soft);
+  border: 1px solid var(--border-gold);
+  color: var(--gold-light);
+}
+
+.manual-rule strong {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 0.9rem;
+  margin-bottom: 2px;
+  color: var(--gold-light);
+}
+
+.manual-rule p {
+  margin: 0;
+  font-size: 0.79rem;
+  color: var(--text-parchment);
+}
+
+/* =========================================================================
+   CLUE HIGHLIGHTING & MIND-PALACE SPOTLIGHT RINGS
+   ========================================================================= */
 .board-grid--has-highlight .card:not(.card--referenced):not(.card--clue-source):not(.card--hint-target):not(.card--hint-support) {
-  opacity: 0.44;
+  opacity: 0.36;
+  filter: saturate(0.55) brightness(0.82);
 }
 
 .card--clue-source .card__surface,
 .card--hint-support .card__surface {
-  box-shadow: 0 0 0 3px var(--accent-brass), 0 12px 26px rgba(230, 179, 92, 0.38);
+  box-shadow: 0 0 0 2.5px var(--gold-light), 0 12px 28px rgba(229, 178, 93, 0.45);
 }
 
 .card--referenced .card__surface {
-  box-shadow: 0 0 0 3px var(--accent-lens), 0 12px 24px rgba(127, 179, 204, 0.3);
+  box-shadow: 0 0 0 2.5px var(--crimson-bright), 0 12px 26px rgba(224, 72, 58, 0.38);
 }
 
 .card--hint-target .card__surface {
-  box-shadow: 0 0 0 3px var(--accent-brass), 0 0 22px rgba(245, 211, 140, 0.58);
+  box-shadow: 0 0 0 3px var(--gold-light), 0 0 28px rgba(255, 240, 196, 0.7);
   animation: hintPulse 1.4s ease-in-out infinite;
 }
 
 @keyframes hintPulse {
   0%, 100% {
-    box-shadow: 0 0 0 3px var(--accent-brass), 0 0 14px rgba(230, 179, 92, 0.42);
+    box-shadow: 0 0 0 2.5px var(--gold-mid), 0 0 14px rgba(229, 178, 93, 0.45);
   }
   50% {
-    box-shadow: 0 0 0 4px var(--accent-brass-glow), 0 0 26px rgba(245, 211, 140, 0.78);
+    box-shadow: 0 0 0 4px var(--gold-light), 0 0 30px rgba(255, 240, 196, 0.85);
   }
 }
 
@@ -488,28 +704,55 @@
   position: absolute;
   top: -8px;
   right: 8px;
-  z-index: 3;
+  z-index: 9;
   padding: 2px 7px;
   border-radius: 999px;
   font-family: var(--font-mono);
-  font-size: 0.65rem;
-  font-weight: 800;
-  letter-spacing: 0.06em;
+  font-size: 0.6rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.65);
 }
 
 .card__badge-pin--source {
-  background: var(--accent-brass);
-  color: #1b130e;
+  background: var(--gold-mid);
+  color: #170e07;
 }
 
 .card__badge-pin--ref {
-  background: var(--accent-lens);
-  color: #121a21;
+  background: var(--crimson-bright);
+  color: #ffffff;
 }
 
 .card__badge-pin--hint {
-  background: var(--accent-brass-glow);
-  color: #1b130e;
+  background: var(--gold-light);
+  color: #170e07;
+}
+
+@media (max-width: 680px) {
+  .card {
+    min-height: 142px;
+  }
+  .board-grid--size-4 .card {
+    min-height: 128px;
+  }
+  .board-grid--size-5 .card {
+    min-height: 116px;
+  }
+  .card__surface {
+    padding: 9px 7px 7px;
+    gap: 5px;
+  }
+  .card-avatar {
+    width: 32px;
+    height: 32px;
+  }
+  .board-grid--size-5 .card-avatar {
+    width: 24px;
+    height: 24px;
+  }
+  .card__sealed-hint span:first-child {
+    display: none;
+  }
 }

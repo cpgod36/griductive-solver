@@ -38,11 +38,11 @@ Then open <http://127.0.0.1:5000> in a browser. Optional flags: `--port` (e.g. `
 
 How to play:
 
-- Pick a puzzle and press **Load**, or **Upload JSON** to load your own file (same format as the files in `puzzles/`; it is checked when loaded).
+- Watch or skip (`ESC`) the **221B Mind Palace** opening cutscene, then select a case file from the **Case Archive** (or press **Import JSON** / **Load** to open your own puzzle file in the same format as `puzzles/`).
 - Click a face-down card and call it **Innocent** or **Criminal**. The verdict is accepted only if the revealed clues prove it. Otherwise the game answers `NOT_PROVABLE` (neither status is forced yet) or `CONTRADICTED` (the opposite status is forced), and nothing is revealed.
-- Click a face-up card to highlight the cells its clue refers to.
-- **Hint** shows a character whose status can be proved next and the revealed clues that prove it. **Step** makes that one deduction. **Auto Solve** repeats it until the puzzle is solved, or reports that it is stuck (every face-down card is UNKNOWN) or inconsistent.
-- **Restart** returns to the initial face-up cards.
+- Click a face-up card to trace crimson evidence yarn to every cell its clue refers to.
+- **Hint** (`[H]`) spotlights a character whose status can be proved next and the revealed clues that prove it. **Step** (`[S]`) makes that one deduction. **Auto Solve** (`[A]`) repeats it until the puzzle is solved, or reports that it is stuck (every face-down card is UNKNOWN) or inconsistent.
+- **Reset / Restart** (`[R]`) returns to the initial face-up cards, **Field Log** (`[L]`) opens the Clue Inspector & Deduction Proof Log drawer, and **Audio On / Muted** toggles the looping detective soundtrack and procedural foley effects.
 
 ## Deduction trace
 
@@ -91,6 +91,6 @@ python -m pytest tests
 | `benchmark/`, `scripts/` | Experiments, trace, puzzle validation |
 | `tests/` | Automated tests |
 
-## Graphic assets
+## Graphic and audio assets
 
-Original occupation icons live in `deduction/web/static/assets/icons/occupations.svg`. Layered character portraits live under `deduction/web/static/assets/portraits/layers/` and are composed by `deduction/web/static/js/portraits.js`.
+Original occupation and UI icons live in `deduction/web/static/assets/icons/occupations.svg`. Layered character portraits live under `deduction/web/static/assets/portraits/layers/` and are composed by `deduction/web/static/js/portraits.js`. Noir opening and study scene plates live under `deduction/web/static/assets/scene/`, atmospheric canvas/yarn/foley effects are implemented in `deduction/web/static/js/fx.js`, and the looping noir background track (`detective_bgm.mp3`, Freesound Community `detective-76553`) lives under `deduction/web/static/assets/audio/`.
