@@ -1,0 +1,75 @@
+\section{Lập kế hoạch và phân công}
+
+\subsection{Kế hoạch thực hiện}
+
+Dự án được chia thành ba giai đoạn. Giao diện dữ liệu chung (định dạng puzzle, kiểu clue và vùng, trạng thái công khai, biểu diễn CNF và giao diện bộ giải SAT) được cố định trước, để các mô-đun còn lại phát triển song song trên cùng một hợp đồng.
+
+{\renewcommand{\arraystretch}{1.25}
+\begin{longtable}{|>{\raggedright\arraybackslash}p{0.24\linewidth}|>{\raggedright\arraybackslash}p{0.68\linewidth}|}
+\hline
+\textbf{Giai đoạn} & \textbf{Nội dung} \\ \hline
+\endhead
+\hline
+\endlastfoot
+Nền móng (09/11--14/11) & Định dạng puzzle và trạng thái công khai; \texttt{GameEngine}; mã hóa CNF cho sáu loại clue bắt buộc và evaluator; bộ giải DPLL; vòng suy diễn trên puzzle 3×3; khung giao diện web \\ \hline
+Hoàn thiện tính năng (15/11--22/11) & Hai extension; kiểm tra nghiệm duy nhất; deduction trace và Hint; bộ puzzle 3×3, 4×4, 5×5; giao diện web đầy đủ; khung chạy thực nghiệm \\ \hline
+Thực nghiệm và báo cáo (23/11--29/11) & Chạy thực nghiệm, bảng và biểu đồ; báo cáo; video demo; kiểm tra bài nộp trên môi trường sạch \\
+\end{longtable}
+}
+\addtocounter{table}{-1}
+
+\subsection{Phân công nhiệm vụ}
+
+{\renewcommand{\arraystretch}{1.25}
+\begin{longtable}{|>{\raggedright\arraybackslash}p{0.221\linewidth}|>{\raggedright\arraybackslash}p{0.40\linewidth}|>{\raggedright\arraybackslash}p{0.274\linewidth}|}
+\hline
+\textbf{Thành viên} & \textbf{Mã nguồn} & \textbf{Báo cáo / Video} \\ \hline
+\endhead
+\hline
+\endlastfoot
+\textbf{Phan Chí Cao} (24120026, nhóm trưởng) & Kiến trúc tổng thể; định dạng puzzle JSON, kiểu clue và vùng, trạng thái công khai; \texttt{GameEngine} và giao thức lật thẻ; tích hợp các mô-đun & Phát biểu bài toán; kiến trúc hệ thống; tổng hợp báo cáo; đóng gói bài nộp \\ \hline
+\textbf{Trần Văn Đức} (24120042) & Giao diện web: API Flask, giao diện thẻ, gửi verdict, tô sáng vùng của clue, các chức năng Load, Restart, Hint, Step, Auto Solve; \texttt{main.py}, \texttt{Source/README.md} & Video demo \\ \hline
+\textbf{Võ Phùng Nhật Long} (24120088) & Bộ mã hóa: ánh xạ biến, kiểm tra tham số clue và vùng, CNF cho sáu loại clue và hai extension; evaluator ngữ nghĩa độc lập với CNF & Dẫn xuất CNF; hai extension \\ \hline
+\textbf{Lâm Duy Minh} (24120091) & \texttt{LogicAgent}: phân loại hệ quả, vòng suy diễn, deduction trace, Hint; bộ puzzle và script kiểm định puzzle & Phân loại hệ quả, vòng suy diễn, Hint; bộ puzzle; trường hợp lỗi \\ \hline
+\textbf{Hoàng Trọng Nghĩa} (24120103) & Bộ giải DPLL và thống kê; kiểm tra nghiệm duy nhất; chương trình chạy thực nghiệm, sinh bảng và biểu đồ & DPLL; kiểm tra nghiệm duy nhất; thực nghiệm \\
+\end{longtable}
+}
+\addtocounter{table}{-1}
+
+\subsection{Mức độ hoàn thành}
+
+{\renewcommand{\arraystretch}{1.25}
+\begin{longtable}{|l|r|}
+\hline
+\textbf{Thành viên} & \textbf{Mức độ hoàn thành} \\ \hline
+\endhead
+\hline
+\endlastfoot
+Phan Chí Cao & \canviet{xx}\% \\ \hline
+Trần Văn Đức & \canviet{xx}\% \\ \hline
+Võ Phùng Nhật Long & \canviet{xx}\% \\ \hline
+Lâm Duy Minh & \canviet{xx}\% \\ \hline
+Hoàng Trọng Nghĩa & \canviet{xx}\% \\
+\end{longtable}
+}
+\addtocounter{table}{-1}
+
+Bảng dưới đây đối chiếu từng yêu cầu của đề với phần trình bày tương ứng trong báo cáo.
+
+{\renewcommand{\arraystretch}{1.25}
+\begin{longtable}{|>{\raggedright\arraybackslash}p{0.36\linewidth}|>{\raggedright\arraybackslash}p{0.18\linewidth}|>{\raggedright\arraybackslash}p{0.36\linewidth}|}
+\hline
+\textbf{Yêu cầu} & \textbf{Mức độ} & \textbf{Trình bày tại} \\ \hline
+\endhead
+\hline
+\endlastfoot
+4.1 Trò chơi và giao diện & \canviet{} & Mục~\ref{sec:tongquan} \\ \hline
+4.2 Biểu diễn logic và mã hóa CNF & \canviet{} & Mục~\ref{sec:phatbieu}, \ref{sec:cnf} \\ \hline
+4.3 Bộ giải DPLL & \canviet{} & Mục~\ref{sec:dpll} \\ \hline
+4.4 Tác tử suy diễn & \canviet{} & Mục~\ref{sec:entailment}--\ref{sec:uniqueness} \\ \hline
+4.5 Thực nghiệm & \canviet{} & Mục~\ref{sec:thucnghiem} \\ \hline
+4.6 Báo cáo & \canviet{} & Toàn văn \\ \hline
+4.7 Video demo & \canviet{} & Thông tin chung \\
+\end{longtable}
+}
+\addtocounter{table}{-1}

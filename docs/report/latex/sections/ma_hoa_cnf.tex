@@ -1,0 +1,34 @@
+\section{Mã hóa CNF}
+\label{sec:cnf}
+
+\subsection{Quy ước biểu diễn}
+
+\canviet{CNF là danh sách clause, mỗi clause là danh sách literal kiểu DIMACS ($i$ cho $C_i$, $-i$ cho $\neg C_i$). Phân biệt CNF rỗng (luôn đúng) và clause rỗng (luôn sai). Cấp phát biến phụ theo dải riêng cho từng clue khi ghép KB.}
+
+\subsection{Clue FACT và clue nhị phân}
+
+\canviet{FACT: một unit clause. Dẫn xuất SAME từ $a\leftrightarrow b$ và DIFFERENT từ $a\oplus b$ qua luật kéo theo và De Morgan; ví dụ output của encoder trên bàn 3×3.}
+
+\subsection{Clue đếm}
+
+\canviet{Mã hóa tổ hợp trực tiếp. AT\_MOST $k$: mọi tập con $k+1$ ô có ít nhất một literal âm, $\binom{n}{k+1}$ clause. AT\_LEAST $k$: mọi tập con $n-k+1$ ô có ít nhất một literal dương, $\binom{n}{n-k+1}$ clause. EXACTLY $k$ là hội của hai phía. Chứng minh đúng đắn và ví dụ EXACTLY 1 trên ba ô.}
+
+\subsection{Extension 1: PARITY}
+
+\canviet{Chuỗi XOR tiền tố với $n-2$ biến phụ, bốn clause cho mỗi $z\leftrightarrow(u\oplus v)$, ràng buộc cuối cho EVEN hoặc ODD; tổng $4(n-2)+2$ clause. Biến phụ được xác định duy nhất bởi biến chính nên không làm thay đổi tập lời giải trên biến chính. Các trường hợp biên và ví dụ.}
+
+\subsection{Extension 2: COMPARE}
+
+\canviet{Khử phần giao của hai vùng, đưa về ràng buộc đếm trên danh sách literal có dấu: MORE, FEWER, EQUAL tương ứng $s\ge b+1$, $s\le b-1$, $s=b$. Không cần biến phụ. Ví dụ hai vùng giao nhau và các trường hợp hằng đúng, hằng sai.}
+
+\subsection{Kiểm tra tham số và giới hạn kích thước}
+
+\canviet{Các điều kiện kiểm tra cho từng loại clue và vùng. Giới hạn 100.000 clause cho mỗi clue, tính trước khi sinh clause; vượt ngưỡng là lỗi dữ liệu đầu vào, không phải kết luận UNSAT.}
+
+\subsection{Xây dựng KB và thống kê kích thước}
+
+\canviet{Hàm xây $KB_t$ chỉ đọc PublicState. Báo cáo số biến chính, biến phụ và số clause cho mỗi puzzle.}
+
+\subsection{Evaluator ngữ nghĩa và kiểm chứng}
+
+\canviet{Evaluator tính trực tiếp giá trị của clue trên phép gán đầy đủ, không gọi encoder. Kiểm chứng: so evaluator với CNF trên mọi phép gán của bàn nhỏ; với clue có biến phụ, kiểm tra tồn tại đúng một mở rộng.}

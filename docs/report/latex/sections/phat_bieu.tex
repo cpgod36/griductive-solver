@@ -1,0 +1,26 @@
+\section{Phát biểu bài toán}
+\label{sec:phatbieu}
+
+\subsection{Bàn chơi, ô và vùng}
+
+\canviet{Ký hiệu ô (cột chữ, hàng số), thứ tự hàng trước. Bốn loại vùng bắt buộc: hàng, cột, hàng xóm (tám hướng, không gồm chính ô), danh sách ô tường minh. Điều kiện hợp lệ của vùng.}
+
+\subsection{Biến mệnh đề}
+
+\canviet{Mỗi ô một biến chính $C_i$; $C_i$ đúng nghĩa là CRIMINAL. Ánh xạ tất định theo thứ tự hàng: $v(r,c)=(r-1)N+c$. Biến phụ đánh số từ $N^2+1$, tách biệt khỏi biến chính.}
+
+\subsection{Ngữ nghĩa các loại clue}
+
+\canviet{Bảng: tên clue, tham số, ngữ nghĩa dưới dạng công thức trên các biến chính. Sáu loại bắt buộc: FACT, SAME, DIFFERENT, AT\_LEAST, AT\_MOST, EXACTLY. Hai extension: PARITY (số criminal trong vùng chẵn hoặc lẻ), COMPARE (so sánh số criminal giữa hai vùng). Định dạng JSON của một clue.}
+
+\subsection{Cơ sở tri thức công khai}
+
+\canviet{Định nghĩa $KB_t$ = hội CNF của các clue đã lộ và unit clause của các trạng thái đã biết (thẻ ngửa ban đầu và verdict đã chấp nhận). Trạng thái ẩn và clue chưa lộ không bao giờ thuộc $KB_t$.}
+
+\subsection{Giao thức lật thẻ}
+
+\canviet{Các bước của một lượt: chọn ô úp, gửi verdict, kiểm tra hệ quả trên $KB_t$. Kết quả ACCEPTED (lật thẻ, thêm trạng thái và clue vào $KB_{t+1}$), NOT\_PROVABLE, CONTRADICTED; verdict bị từ chối không làm thay đổi trạng thái. Các trạng thái kết thúc: SOLVED, STUCK, INCONSISTENT.}
+
+\subsection{Ví dụ hệ quả logic trên hai biến}
+
+\canviet{Ví dụ của đề: $KB=(C_A\lor C_B)\land(\neg C_A\lor C_B)$. Bảng chân trị bốn phép gán; $KB\land\neg C_B$ UNSAT nên $B$ là CRIMINAL; $A$ là UNKNOWN. Một mô hình thỏa mãn không phải là bằng chứng cho verdict.}
