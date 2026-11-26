@@ -3,17 +3,122 @@
 
 \subsection{Luật chơi}
 
-\canviet{Bàn N×N, mỗi ô một nhân vật có trạng thái ẩn CRIMINAL hoặc INNOCENT và một clue có cấu trúc. Một số thẻ ngửa từ đầu. Mọi clue đã lộ đều đúng, không phụ thuộc trạng thái của người nói. Người chơi chỉ được kết luận khi kết luận đó suy ra được từ thông tin công khai; kết luận đúng làm lật thẻ và lộ clue mới. Tên và nghề nghiệp không mang ý nghĩa logic.}
+Griductive~\cite{griductive} là trò chơi suy luận trên lưới, trong đó mỗi nhân vật bí mật là criminal hoặc innocent. Một vài thẻ được lật ngửa từ đầu, cho biết trạng thái và clue của nhân vật đó; các thẻ còn lại úp. Mọi clue đã lộ đều đúng. Người chơi chọn một nhân vật đang úp và kết luận nhân vật đó là criminal hay innocent. Kết luận chỉ được chấp nhận khi nó suy ra được một cách logic từ thông tin đang công khai; khi đó thẻ được lật và một clue mới xuất hiện. Quy tắc trung tâm của trò chơi là \emph{không được đoán}. Puzzle được giải xong khi mọi thẻ đều ngửa.
+
+Hệ thống của nhóm gồm bốn phần chính: trò chơi chơi được qua giao diện web; bộ mã hóa chuyển clue sang CNF một cách tự động; bộ giải DPLL tự cài đặt; và tác tử suy diễn chỉ đưa ra các verdict đã được chứng minh trên thông tin công khai.
 
 \subsection{Kiến trúc hệ thống}
 
-\canviet{Ba tầng: \texttt{deduction/core} (bàn, vùng, clue, puzzle, trạng thái công khai, GameEngine, CNF), \texttt{deduction/logic} (encoder, evaluator, DPLL, uniqueness, LogicAgent), \texttt{deduction/web} (Flask và giao diện). Tầng web phụ thuộc core và logic, không có chiều ngược lại. Sơ đồ TikZ các mô-đun và luồng dữ liệu.}
+Mã nguồn nằm trong gói \texttt{deduction} và chia thành ba tầng (Sơ đồ~\ref{sd:kientruc}). Phụ thuộc chỉ đi theo một chiều: tầng web dùng tầng logic và tầng lõi, tầng logic dùng tầng lõi, còn tầng lõi không phụ thuộc tầng nào khác. Nhờ vậy bộ giải và tác tử chạy được, kiểm thử được và đo được mà không cần giao diện.
+
+\begin{sodo}[H]
+\centering
+\caption{Kiến trúc ba tầng và luồng thông tin.}
+\label{sd:kientruc}
+\begin{tikzpicture}[
+    node distance=6mm and 16mm,
+    box/.style={draw=blue!50!black, fill=blue!3, rounded corners=2pt, align=center, font=\small\linespread{1}\selectfont, text width=3.6cm, inner sep=4pt, minimum height=1.1cm},
+    secret/.style={box, draw=red!55!black, fill=red!4},
+    layer/.style={draw=gray!60, dashed, rounded corners=3pt, inner sep=6pt},
+    lbl/.style={font=\footnotesize\itshape, text=gray!40!black},
+    arr/.style={-{Stealth}, thick, blue!50!black},
+    note/.style={font=\footnotesize, align=center}]
+  \node[box] (gui) {Giao diện web\\(HTML, CSS, JavaScript)};
+  \node[box, right=of gui] (api) {API Flask\\(\texttt{deduction/web})};
+  \node[secret, below=12mm of api] (engine) {\texttt{GameEngine}\\giữ puzzle đầy đủ};
+  \node[box, left=of engine] (state) {\texttt{PublicState}\\clue đã lộ, trạng thái đã chứng minh};
+  \node[box, below=12mm of state] (agent) {\texttt{LogicAgent}\\phân loại, suy diễn, Hint};
+  \node[box, right=of agent] (enc) {Bộ mã hóa CNF\\và bộ giải DPLL};
+  \draw[arr] (gui) -- node[note, above]{JSON} (api);
+  \draw[arr] (api) -- node[note, right]{verdict} (engine);
+  \draw[arr] (engine) -- node[note, above]{chỉ đọc} (state);
+  \draw[arr] (state) -- (agent);
+  \draw[arr] (agent) -- node[note, above]{$KB_t$} (enc);
+  \draw[arr] (agent.north east) -- node[note, below right, inner sep=1pt]{verdict} (engine.south west);
+\end{tikzpicture}
+\end{sodo}
+
+{\renewcommand{\arraystretch}{1.25}
+\begin{longtable}{|>{\raggedright\arraybackslash}p{0.2\linewidth}|>{\raggedright\arraybackslash}p{0.7\linewidth}|}
+\caption{Các mô-đun chính.}\label{tab:modules} \\
+\hline
+\textbf{Tầng} & \textbf{Nội dung} \\ \hline
+\endhead
+\hline
+\endlastfoot
+\texttt{deduction/core} & Bàn chơi và vùng; các kiểu clue; bộ đọc puzzle JSON; trạng thái công khai \texttt{PublicState}; \texttt{GameEngine} và giao thức lật thẻ; kiểu dữ liệu CNF và giao diện bộ giải SAT \\ \hline
+\texttt{deduction/logic} & Bộ mã hóa CNF và kiểm tra tham số; evaluator ngữ nghĩa; bộ giải DPLL; kiểm tra nghiệm duy nhất; \texttt{LogicAgent} với phân loại, vòng suy diễn, deduction trace và Hint \\ \hline
+\texttt{deduction/web} & Ứng dụng Flask, quản lý phiên chơi, API JSON và giao diện trình duyệt \\ \hline
+\texttt{benchmark}, \texttt{scripts} & Chương trình chạy thực nghiệm; kiểm định bộ puzzle; xuất deduction trace \\
+\end{longtable}
+}
 
 \subsection{Ranh giới thông tin}
 \label{sec:ranhgioi}
 
-\canviet{GameEngine giữ toàn bộ puzzle, lời giải ẩn và clue chưa lộ. LogicAgent chỉ nhận PublicState (clue đã lộ và trạng thái đã chứng minh), nhận clue mới chỉ qua submit\_verdict. Hint và Auto Solve không đọc lời giải ẩn. Phản hồi HTTP và mã nguồn trang không chứa lời giải hay clue chưa lộ. Cơ chế bảo đảm: kiểu PublicState, test kiến trúc trên AST, test API.}
+Đề yêu cầu tách hai vai trò: \texttt{GameEngine} sở hữu puzzle đầy đủ, còn tác tử chỉ được thấy thông tin công khai. Hệ thống bảo đảm ranh giới này ở bốn mức.
+
+\begin{itemize}
+\item \textbf{Kiểu dữ liệu.} \texttt{GameEngine} là đối tượng duy nhất giữ puzzle đầy đủ, lời giải ẩn và các clue chưa lộ. Bên ngoài chỉ nhận được \texttt{PublicState}, gồm tên và nghề nghiệp của mọi nhân vật cùng danh sách thẻ ngửa (ô, trạng thái, clue). Cách duy nhất để lật thẻ là gọi \texttt{submit\_verdict}, và clue mới chỉ được trả về khi verdict được chấp nhận.
+\item \textbf{Tác tử và Hint.} Mọi hàm của \texttt{LogicAgent}, kể cả Hint và Auto Solve, chỉ nhận \texttt{PublicState}. $KB_t$ được xây từ các thẻ ngửa, nên trạng thái ẩn và clue chưa lộ không thể đi vào cơ sở tri thức.
+\item \textbf{Kiểm thử kiến trúc.} Một kiểm thử tự động phân tích cây cú pháp của mã nguồn và thất bại nếu tầng lõi hoặc tầng logic phụ thuộc tầng web, nếu tầng logic nhập kiểu puzzle đầy đủ hoặc bộ đọc puzzle, nếu tầng logic hay tầng web đọc thuộc tính riêng chứa puzzle của \texttt{GameEngine}, hoặc nếu bất kỳ tệp nào nhập thư viện SAT hay thư viện logic.
+\item \textbf{Giao diện web.} Mỗi phiên chơi giữ một \texttt{GameEngine} riêng ở máy chủ. Trình duyệt chỉ nhận trạng thái công khai và kết quả verdict. Kiểm thử xác nhận rằng trang web, các tệp tĩnh, danh mục puzzle và mọi phản hồi API không chứa trạng thái của thẻ úp hay clue chưa lộ, và rằng các phiên chơi tách biệt nhau.
+\end{itemize}
 
 \subsection{Giao diện đồ họa}
 
-\canviet{Ảnh chụp giao diện mới. Đối chiếu với từng yêu cầu của mục 4.1: hiển thị lưới, tọa độ, tên, nghề, trạng thái, clue, thẻ úp; gửi verdict; phân biệt NOT\_PROVABLE và CONTRADICTED; chọn clue để tô sáng vùng; Load, Restart, Hint, Step, Auto Solve; tải puzzle JSON tùy chọn.}
+Giao diện là ứng dụng web chạy bằng \texttt{python main.py} và mở tại \url{http://127.0.0.1:5000}. Toàn bộ giao diện, hình nhân vật và biểu tượng nghề nghiệp do nhóm tự thiết kế. Bảng~\ref{tab:gui} đối chiếu các yêu cầu của đề với chức năng tương ứng.
+
+{\renewcommand{\arraystretch}{1.25}
+\begin{longtable}{|>{\raggedright\arraybackslash}p{0.38\linewidth}|>{\raggedright\arraybackslash}p{0.52\linewidth}|}
+\caption{Các yêu cầu giao diện và cách đáp ứng.}\label{tab:gui} \\
+\hline
+\textbf{Yêu cầu} & \textbf{Cách đáp ứng} \\ \hline
+\endhead
+\hline
+\endlastfoot
+Hiển thị lưới, tọa độ hàng và cột, tên, nghề nghiệp, trạng thái đã biết, clue đã lộ, thẻ úp & Mỗi ô là một thẻ có tên, nghề, ảnh nhân vật và tọa độ; thẻ ngửa hiện nhãn trạng thái và clue bằng câu tiếng Anh dựng từ dữ liệu clue \\ \hline
+Gọi một nhân vật là \texttt{CRIMINAL} hoặc \texttt{INNOCENT} & Chọn một thẻ úp, rồi chọn một trong hai verdict \\ \hline
+Chấp nhận verdict đã chứng minh, đánh dấu trạng thái và lật thẻ & Thẻ được lật, hiện nhãn trạng thái và clue mới \\ \hline
+Từ chối verdict chưa chứng minh mà không để lộ clue; phân biệt \texttt{NOT\_PROVABLE} và \texttt{CONTRADICTED} & Thẻ giữ nguyên; thông báo nêu rõ loại từ chối \\ \hline
+Chọn một clue đã lộ để tô sáng các ô nó tham chiếu & Chọn một thẻ ngửa, các ô liên quan được tô sáng và nối với thẻ đó \\ \hline
+Load, Restart, Hint, Auto Solve & Chọn puzzle trong danh mục hoặc tải tệp JSON; Restart về trạng thái ban đầu; Hint chỉ ra ô có thể chứng minh tiếp theo và các clue chứng minh nó; Step thực hiện một bước suy diễn; Auto Solve lặp lại đến khi giải xong, hoặc báo bị kẹt hay mâu thuẫn \\
+\end{longtable}
+}
+
+Các hình dưới đây chụp trên puzzle $4\times4$ \texttt{puzzle\_4x4\_01}. Ở trạng thái ban đầu có ba thẻ ngửa: \texttt{A1} (criminal), \texttt{B4} và \texttt{D4} (innocent); mười ba thẻ còn lại úp. Hình~\ref{fig:gui-board} cho thấy thao tác chọn clue của \texttt{A1}: ba ô của vùng mà clue nhắc tới được viền đỏ và nối với thẻ chủ, đồng thời câu clue được nhắc lại trên thanh thông báo.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.62\linewidth]{images/gui_clue.png}
+\caption{Bàn chơi ở trạng thái ban đầu, clue của \texttt{A1} đang được chọn và các ô nó tham chiếu được tô sáng.}
+\label{fig:gui-board}
+\end{figure}
+
+Hình~\ref{fig:gui-hint} là kết quả của Hint ở cùng trạng thái: ô \texttt{D1} có thể chứng minh là innocent, và tập clue tối thiểu chứng minh điều đó gồm clue của \texttt{A1} và \texttt{B4}. Thật vậy, \texttt{A1} là criminal nên \texttt{B1} và \texttt{C1} có đúng một criminal; clue của \texttt{B4} nói $\{\texttt{B1},\texttt{C1},\texttt{D1}\}$ có số criminal lẻ, nên \texttt{D1} phải là innocent.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.62\linewidth]{images/gui_hint.png}
+\caption{Hint chỉ ra \texttt{D1} là innocent và nối \texttt{D1} với hai clue chứng minh nó.}
+\label{fig:gui-hint}
+\end{figure}
+
+Hình~\ref{fig:gui-reject} là phản hồi khi verdict bị từ chối. Gọi \texttt{A2} là criminal bị từ chối với \texttt{NOT\_PROVABLE}, vì các clue công khai chưa ép trạng thái nào của \texttt{A2}. Gọi \texttt{D1} là criminal bị từ chối với \texttt{CONTRADICTED}, vì như trên, các clue công khai chứng minh \texttt{D1} là innocent. Trong cả hai trường hợp thẻ vẫn úp và không clue nào bị lộ.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.75\linewidth]{images/gui_not_provable.png}\\[3pt]
+\includegraphics[width=0.75\linewidth]{images/gui_contradicted.png}
+\caption{Thông báo khi verdict bị từ chối: \texttt{NOT\_PROVABLE} (trên) và \texttt{CONTRADICTED} (dưới).}
+\label{fig:gui-reject}
+\end{figure}
+
+Hình~\ref{fig:gui-solved} là bàn chơi sau khi Auto Solve giải xong: cả mười sáu thẻ đều ngửa, mỗi thẻ hiện trạng thái và clue của mình.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.62\linewidth]{images/gui_solved.png}
+\caption{Bàn chơi sau khi Auto Solve giải xong puzzle.}
+\label{fig:gui-solved}
+\end{figure}

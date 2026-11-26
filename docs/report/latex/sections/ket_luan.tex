@@ -2,8 +2,19 @@
 
 \subsection{Kết quả đạt được}
 
-\canviet{Tổng kết theo từng yêu cầu của đề, mục 4.1 đến 4.7.}
+\begin{itemize}
+\item \textbf{Trò chơi và giao diện.} Trò chơi chơi được qua giao diện web, đáp ứng mọi yêu cầu hiển thị và điều khiển của đề, phân biệt \texttt{NOT\_PROVABLE} với \texttt{CONTRADICTED} và tô sáng vùng của clue được chọn. \texttt{GameEngine} là thành phần duy nhất giữ lời giải; ranh giới này được bảo đảm bằng kiểu dữ liệu và kiểm thử tự động.
+\item \textbf{Mã hóa CNF.} Ánh xạ biến tất định; tám loại clue (sáu loại bắt buộc và hai extension \texttt{PARITY}, \texttt{COMPARE}) được kiểm tra tham số và chuyển tự động sang CNF; $KB_t$ chỉ gồm clue đã lộ và trạng thái đã chứng minh. Evaluator ngữ nghĩa độc lập xác nhận tính đúng đắn của phép mã hóa trên mọi phép gán của bàn nhỏ.
+\item \textbf{Bộ giải DPLL.} Có lan truyền đơn vị, phát hiện xung đột, chọn biến tất định, rẽ nhánh đệ quy và quay lui, trả về phép gán đầy đủ, và ghi decisions, propagations, backtracks và thời gian theo một định nghĩa thống nhất.
+\item \textbf{Tác tử suy diễn.} Phân loại mọi ô úp thành \texttt{CRIMINAL}, \texttt{INNOCENT} hoặc \texttt{UNKNOWN} bằng phản chứng, chỉ gửi verdict bị ép, nhận clue mới qua \texttt{GameEngine} và dừng đúng ở \texttt{SOLVED}, \texttt{STUCK} hoặc \texttt{INCONSISTENT}; kèm deduction trace, Hint với tập clue tối thiểu và kiểm tra nghiệm duy nhất.
+\item \textbf{Thực nghiệm.} Chín puzzle tự thiết kế đều đạt kiểm định và được giải trọn không đoán trong cả 90 lượt đo; kết quả gồm kích thước CNF, các bộ đếm tìm kiếm, số bước và thời gian, cùng một lượt minh họa quá hạn.
+\end{itemize}
 
 \subsection{Hạn chế và hướng phát triển}
 
-\canviet{Mã hóa đếm bằng mạng sắp xếp hoặc bộ đếm tuần tự; CDCL và watched literals; tái sử dụng mô hình giữa các truy vấn; thêm loại vùng và clue.}
+\begin{itemize}
+\item \textbf{Mã hóa đếm.} Thay phép mã hóa tổ hợp bằng bộ đếm tuần tự hoặc mạng sắp xếp, có số clause đa thức theo kích thước vùng, để hỗ trợ vùng lớn mà không cần giới hạn số clause.
+\item \textbf{Bộ giải.} Bổ sung watched literals để giảm chi phí lan truyền, và học mệnh đề xung đột (CDCL) để giảm số lần quay lui trên các puzzle khó.
+\item \textbf{Tái sử dụng giữa các truy vấn.} Dùng mô hình của một truy vấn SAT để loại ngay các nhánh SAT của những ô khác, và giải tăng dần khi $KB_t$ chỉ được bổ sung thêm clause sau mỗi bước, nhằm giảm số truy vấn $d(d+1)$ của việc phân loại mọi ô.
+\item \textbf{Mở rộng trò chơi.} Thêm các loại vùng và clue khác mà đề gợi ý, như ràng buộc liên thông hoặc clue ghép.
+\end{itemize}

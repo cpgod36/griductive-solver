@@ -1,12 +1,147 @@
 % Mỗi \section ở đây được đánh số A, B, C...
 \section{Tái tạo số liệu}
+\label{app:taitao}
 
-\canviet{Các lệnh chạy từ thư mục Source/: kiểm định puzzle, chạy thực nghiệm lặp và sinh bảng, biểu đồ, xuất deduction trace, chạy bộ kiểm thử.}
+Các lệnh dưới đây chạy trong thư mục \texttt{Source/} sau khi cài đặt theo \texttt{Source/README.md}.
+
+\begin{Verbatim}[breaklines=true, fontsize=\footnotesize, frame=single]
+python -m pytest tests                       # bộ kiểm thử tự động
+python scripts/check_puzzles.py              # kiểm định 9 puzzle
+python scripts/trace.py puzzles/puzzle_3x3_04.json            # deduction trace (thêm --json để xuất JSON)
+python -m benchmark.report --puzzles puzzles --repeats 10 --timeout 30 --output benchmark/results/<thư mục mới>
+python -m benchmark --timeout 0.3 --output benchmark/results/timeout.csv   # lượt minh họa quá hạn
+\end{Verbatim}
+
+Lệnh \texttt{benchmark.report} ghi các tệp CSV của từng lượt lặp, tệp tổng hợp \texttt{summary.csv} và tệp \texttt{metadata.json} chứa cấu hình máy, phiên bản Python và mã băm SHA-256 của dữ liệu đầu vào và mã nguồn. Các biểu đồ trong Mục~\ref{sec:thucnghiem} được vẽ lại từ \texttt{summary.csv} bằng script \texttt{docs/report/latex/figures/make\_figures.py}. Bộ kiểm thử gồm 703 kiểm thử và đều vượt qua trên phiên bản mã nguồn dùng cho thực nghiệm.
 
 \section{Deduction trace đầy đủ}
+\label{app:trace}
 
-\canviet{Trace đầy đủ của một puzzle 3×3 có extension, gồm mọi bước.}
+Trace dưới đây của \texttt{puzzle\_3x3\_04} được sinh bởi \texttt{scripts/trace.py}. Ở mỗi bước, dòng \texttt{Classification} là nhãn của mọi ô úp; dòng \texttt{SAT queries} cho biết số truy vấn và các giả định bị bác bỏ (UNSAT), trong đó \texttt{I} là giả định innocent và \texttt{C} là giả định criminal. Ở bước 5 có hai ô bị ép cùng lúc và tác tử chọn \texttt{B1} theo thứ tự hàng trước.
+
+\begin{Verbatim}[breaklines=true, fontsize=\scriptsize, frame=single]
+Puzzle: Clocktower Vault
+Initial face-up cards: A1, C2
+
+Step 1
+  Active clues   : A1, C2
+  Classification : B1=UNKNOWN, C1=UNKNOWN, A2=UNKNOWN, B2=CRIMINAL, A3=UNKNOWN, B3=UNKNOWN, C3=UNKNOWN
+  Forced cells   : B2
+  SAT queries    : 14 (UNSAT, i.e. refuted assumptions: B2=I)
+  Verdict        : B2 is CRIMINAL
+  Revealed clue  : {"type": "COMPARE", "left": {"type": "ROW", "row": 1}, "relation": "MORE", "right": {"type": "ROW", "row": 2}}
+
+Step 2
+  Active clues   : A1, C2, B2
+  Classification : B1=UNKNOWN, C1=UNKNOWN, A2=INNOCENT, A3=UNKNOWN, B3=UNKNOWN, C3=UNKNOWN
+  Forced cells   : A2
+  SAT queries    : 12 (UNSAT, i.e. refuted assumptions: A2=C)
+  Verdict        : A2 is INNOCENT
+  Revealed clue  : {"type": "EXACTLY", "k": 2, "region": {"type": "COLUMN", "column": "A"}}
+
+Step 3
+  Active clues   : A1, C2, B2, A2
+  Classification : B1=UNKNOWN, C1=UNKNOWN, A3=CRIMINAL, B3=UNKNOWN, C3=UNKNOWN
+  Forced cells   : A3
+  SAT queries    : 10 (UNSAT, i.e. refuted assumptions: A3=I)
+  Verdict        : A3 is CRIMINAL
+  Revealed clue  : {"type": "AT_LEAST", "k": 2, "region": {"type": "CELLS", "cells": ["B1", "C1", "B3"]}}
+
+Step 4
+  Active clues   : A1, C2, B2, A2, A3
+  Classification : B1=UNKNOWN, C1=UNKNOWN, B3=CRIMINAL, C3=UNKNOWN
+  Forced cells   : B3
+  SAT queries    : 8 (UNSAT, i.e. refuted assumptions: B3=I)
+  Verdict        : B3 is CRIMINAL
+  Revealed clue  : {"type": "EXACTLY", "k": 2, "region": {"type": "COLUMN", "column": "B"}}
+
+Step 5
+  Active clues   : A1, C2, B2, A2, A3, B3
+  Classification : B1=INNOCENT, C1=CRIMINAL, C3=UNKNOWN
+  Forced cells   : B1, C1
+  SAT queries    : 6 (UNSAT, i.e. refuted assumptions: B1=C, C1=I)
+  Verdict        : B1 is INNOCENT
+  Revealed clue  : {"type": "COMPARE", "left": {"type": "ROW", "row": 3}, "relation": "MORE", "right": {"type": "COLUMN", "column": "C"}}
+
+Step 6
+  Active clues   : A1, C2, B2, A2, A3, B3, B1
+  Classification : C1=CRIMINAL, C3=UNKNOWN
+  Forced cells   : C1
+  SAT queries    : 4 (UNSAT, i.e. refuted assumptions: C1=I)
+  Verdict        : C1 is CRIMINAL
+  Revealed clue  : {"type": "EXACTLY", "k": 1, "region": {"type": "COLUMN", "column": "C"}}
+
+Step 7
+  Active clues   : A1, C2, B2, A2, A3, B3, B1, C1
+  Classification : C3=INNOCENT
+  Forced cells   : C3
+  SAT queries    : 2 (UNSAT, i.e. refuted assumptions: C3=C)
+  Verdict        : C3 is INNOCENT
+  Revealed clue  : {"type": "PARITY", "parity": "EVEN", "region": {"type": "NEIGHBORS", "of": "B2"}}
+
+Result: SOLVED after 7 step(s)
+Totals: 56 SAT calls, 26 decisions, 482 propagations, 2 backtracks, 0.0069 s in DPLL
+\end{Verbatim}
 
 \section{Sử dụng AI tạo sinh}
+% Long file and function names in \texttt cannot hyphenate; allow looser spacing here.
+\sloppy
 
-\canviet{Nguyên tắc sử dụng: thuật toán chính tự cài đặt, không dùng thư viện SAT hay logic; mỗi thành viên đọc và hiểu mã mình nộp; mọi thay đổi được kiểm chứng bằng kiểm thử. Bảng công cụ theo thành viên. Các prompt chính của từng thành viên.}
+Đề bài không hạn chế việc dùng công cụ AI. Nhóm dùng AI như một trợ lý lập trình và soạn thảo, theo các nguyên tắc sau:
+
+\begin{itemize}
+\item \textbf{Thuật toán tự cài đặt.} Không dùng thư viện SAT, SMT hay thư viện logic (như \texttt{pysat}, \texttt{pycosat}, \texttt{z3}, \texttt{sympy.logic}). Bộ mã hóa CNF, bộ giải DPLL, phân loại hệ quả và kiểm tra nghiệm duy nhất được cài đặt trực tiếp trên các cấu trúc dữ liệu chuẩn của Python. Một kiểm thử tự động thất bại nếu mã nguồn nhập các thư viện này.
+\item \textbf{Không có CNF viết tay.} Mọi clue được bộ mã hóa chuyển sang CNF; AI không được dùng để sinh công thức cho từng puzzle.
+\item \textbf{Hiểu mã mình nộp.} Mỗi thành viên đọc lại mã do AI đề xuất trước khi đưa vào dự án và tự giải thích được phần việc mình phụ trách.
+\item \textbf{Kiểm chứng bằng kiểm thử.} Mọi thay đổi ở tầng lõi và tầng logic đi kèm kiểm thử tự động; số liệu trong báo cáo lấy từ chương trình chạy thật, không do mô hình suy đoán.
+\item \textbf{Giới hạn phạm vi.} Các công cụ AI dạng agent được cung cấp một tệp hướng dẫn chung (\texttt{AGENTS.md}) ghi các ràng buộc trên, ranh giới thông tin giữa \texttt{GameEngine} và tác tử, cùng phạm vi mã của từng thành viên.
+\end{itemize}
+
+{\renewcommand{\arraystretch}{1.25}
+\begin{longtable}{|>{\raggedright\arraybackslash}p{0.2\linewidth}|>{\raggedright\arraybackslash}p{0.25\linewidth}|>{\raggedright\arraybackslash}p{0.445\linewidth}|}
+\hline
+\textbf{Thành viên} & \textbf{Công cụ} & \textbf{Dùng vào việc} \\ \hline
+\endhead
+\hline
+\endlastfoot
+Phan Chí Cao & Claude Code (mô hình Claude Opus 5.5) & Chuyển đề bài sang Markdown và kiểm tra nội dung ẩn trong tệp PDF; thiết kế kiến trúc và hợp đồng dữ liệu chung; cài đặt tầng lõi và \texttt{GameEngine}; rà soát chéo toàn bộ mã nguồn; tổng hợp báo cáo \\ \hline
+Trần Văn Đức & \canviet{Công cụ} & \canviet{Dùng vào việc} \\ \hline
+Võ Phùng Nhật Long & OpenAI Codex & Phân tích yêu cầu; hỗ trợ cài đặt bộ mã hóa, evaluator và kiểm thử; đối chiếu các dẫn xuất CNF với kết quả của bộ mã hóa \\ \hline
+Lâm Duy Minh & Antigravity IDE (mô hình Gemini và Claude) & Hỗ trợ cài đặt \texttt{LogicAgent}, deduction trace và Hint; thiết kế bộ puzzle và script kiểm định; phản biện thiết kế \\ \hline
+Hoàng Trọng Nghĩa & OpenAI Codex & Xây dựng script tổng hợp kết quả và vẽ biểu đồ; viết kiểm thử; soạn bản nháp nhận xét thực nghiệm; đối chiếu mô tả thuật toán với mã nguồn \\
+\end{longtable}
+}
+
+Các prompt chính của từng thành viên được liệt kê dưới đây; câu trong ngoặc kép là trích nguyên văn (tiếng Việt, như khi sử dụng), câu không có ngoặc kép là tóm lược nội dung yêu cầu.
+
+\subsection*{Phan Chí Cao}
+\begin{itemize}
+\item Chuyển đề bài từ PDF sang Markdown, đồng thời kiểm tra tệp PDF để phát hiện nội dung ẩn nhắm tới công cụ AI.
+\item Kiểm tra lại tầng lõi vừa cài đặt trước khi các thành viên khác xây dựng trên đó.
+\item ``Gọi vài con agent lên đây kiểm chứng chéo đi, được thì có thể tự sửa luôn. Chúng ta phải đảm bảo rằng về mặt kĩ thuật phải đạt điểm tối đa.''
+\item ``Dựng khung báo cáo cho phù hợp với đề bài \ldots{} ta sẽ dùng LaTeX để viết.''
+\item ``Viết đi, chạy lại thực nghiệm trên máy tôi luôn.''
+\end{itemize}
+
+\subsection*{Trần Văn Đức}
+\canviet{Các prompt chính.}
+
+\subsection*{Võ Phùng Nhật Long}
+\begin{itemize}
+\item ``Đọc các tài liệu trong này, xem công việc của nhân vật Long, và cho biết cần chuẩn bị gì, kế hoạch làm việc cụ thể là gì.''
+\item ``Phân tích công việc của Long vào ngày 17 cho tôi, hình thành kế hoạch hoàn thiện công việc ngày 17 cho tôi.''
+\item ``Công việc ngày 17 thật sự chuẩn chưa?''
+\end{itemize}
+
+\subsection*{Lâm Duy Minh}
+\begin{itemize}
+\item ``Cài đặt LogicAgent trong \texttt{deduction/logic/agent.py}: phân loại entailment 4 nhãn, chọn ô bị ép đầu tiên theo row-major, vòng lặp giải không đoán và bộ test tương ứng.''
+\item ``Cài đặt Deduction Trace (ghi từng bước, active clues, truy vấn SAT, trạng thái kết thúc SOLVED/STUCK/INCONSISTENT, có \texttt{to\_dict()}) và Hint tìm tập clue tối thiểu bằng cách bỏ thử từng clue trên \texttt{PublicState}.''
+\item ``Thiết kế thêm các bộ puzzle 3×3, 4×4, 5×5 dùng cả PARITY và COMPARE, tên tiếng Việt sắp xếp row-major, giữ vùng CELLS $\le 9$, có độ khó buộc DPLL rẽ nhánh, kèm script \texttt{scripts/check\_puzzles.py} kiểm tra nghiệm duy nhất và giải không đoán.''
+\end{itemize}
+
+\subsection*{Hoàng Trọng Nghĩa}
+\begin{itemize}
+\item ``Làm task hôm nay cho tôi.'' (trong ngữ cảnh nhiệm vụ đã giao: chạy thực nghiệm, tổng hợp bảng và biểu đồ)
+\end{itemize}
+\canviet{Bổ sung các prompt kỹ thuật khác nếu có.}
