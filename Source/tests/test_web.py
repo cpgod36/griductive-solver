@@ -280,3 +280,34 @@ def test_custom_puzzle_upload_loads_cleanly(client):
     data = res.get_json()
     assert data["puzzle_name"] == "Uploaded Custom 3x3"
     assert data["state"]["size"] == 3
+
+
+def test_session_header_is_ignored_outside_testing():
+    production_app = create_app(puzzle_dirs=[FIXTURES], secret_key="test-secret")
+    assert not production_app.testing
+    owner = production_app.test_client()
+    owner.post("/api/game/load", json={"puzzle_id": "fixtures/sample_3x3.json"})
+
+    production_app.test_client().get("/api/game/state", headers={"X-Session-Id": "victim"})
+
+    # Outside testing the header neither selects nor creates a session under that name.
+    assert "victim" not in production_app.extensions["session_store"]._sessions
+
+
+def test_upload_with_oversized_total_cnf_is_rejected(client):
+    cells = [f"{column}{row}" for row in range(1, 6) for column in "ABCDE"]
+    criminals = set(cells[:4])
+    characters = [
+        {
+            "cell": cell,
+            "name": f"Name{index:02d}",
+            "occupation": "Clerk",
+            "status": "CRIMINAL" if cell in criminals else "INNOCENT",
+            "clue": {"type": "EXACTLY", "k": 4, "region": {"type": "CELLS", "cells": cells}},
+        }
+        for index, cell in enumerate(cells)
+    ]
+    data = {"name": "Heavy", "size": 5, "initial": ["A1"], "characters": characters}
+    res = client.post("/api/game/load", json={"puzzle_data": data})
+    assert res.status_code == 400
+    assert "CNF clauses in total" in res.get_json()["error"]

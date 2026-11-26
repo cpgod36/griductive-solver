@@ -28,7 +28,7 @@
     {"cell": "D3", "name": "Quốc", "occupation": "Narrator", "status": "INNOCENT",
      "clue": {"type": "EXACTLY", "k": 3, "region": {"type": "NEIGHBORS", "of": "C3"}}},
     {"cell": "A4", "name": "Sĩ", "occupation": "Oboist", "status": "INNOCENT",
-     "clue": {"type": "EXACTLY", "k": 4, "region": {"type": "NEIGHBORS", "of": "B3"}}},
+     "clue": {"type": "EXACTLY", "k": 2, "region": {"type": "NEIGHBORS", "of": "D1"}}},
     {"cell": "B4", "name": "Thanh", "occupation": "Pianist", "status": "CRIMINAL",
      "clue": {"type": "EXACTLY", "k": 1, "region": {"type": "ROW", "row": 4}}},
     {"cell": "C4", "name": "Tuấn", "occupation": "Soprano", "status": "INNOCENT",

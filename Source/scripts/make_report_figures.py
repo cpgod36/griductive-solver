@@ -1,12 +1,12 @@
 """Draw the report figures (Vietnamese labels, vector PDF) from a benchmark summary.
 
-Run from the repository root with the project venv:
+Run from ``Source/``::
 
-    Source/.venv/Scripts/python docs/report/latex/figures/make_figures.py \
-        Source/benchmark/results/<experiment>/summary.csv
+    python scripts/make_report_figures.py benchmark/results/<experiment>/summary.csv [output_dir]
 
 The summary comes from ``python -m benchmark.report``. Only SOLVED rows are drawn.
-Output: docs/report/latex/images/{thoi_gian,tim_kiem,kich_thuoc}.pdf
+Output: ``thoi_gian.pdf``, ``tim_kiem.pdf`` and ``kich_thuoc.pdf`` in ``output_dir``
+(default: a ``figures`` folder next to the summary).
 """
 
 from __future__ import annotations
@@ -19,8 +19,8 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
+from matplotlib.ticker import FuncFormatter  # noqa: E402
 
-IMAGES = Path(__file__).resolve().parents[1] / "images"
 BLUE, ORANGE = "#2a78d6", "#eb6834"  # validated categorical slots 1 and 2
 INK, MUTED, GRID = "#0b0b0b", "#52514e", "#e4e3df"
 
@@ -44,10 +44,14 @@ def load(path: Path) -> list[dict]:
         rows = [row for row in csv.DictReader(stream) if row["outcome"] == "SOLVED"]
     rows.sort(key=lambda row: row["path"])
     for row in rows:
-        stem = Path(row["path"]).stem.removeprefix("puzzle_")
-        size, number = stem.split("_")
-        row["label"] = f"{size.replace('x', '×')}-{number}"
+        # Same short names as the report tables: puzzle_3x3_01.json -> 3x3_01.
+        row["label"] = Path(row["path"]).stem.removeprefix("puzzle_")
     return rows
+
+
+def _vietnamese_thousands(value: float, _position: int) -> str:
+    """Format axis numbers like the report tables: 10.630, not 10630."""
+    return f"{value:,.0f}".replace(",", ".")
 
 
 def style(axis, ylabel: str) -> None:
@@ -60,13 +64,13 @@ def style(axis, ylabel: str) -> None:
 
 
 def size_separators(axis, rows: list[dict]) -> None:
-    """Thin vertical guides between the 3×3, 4×4 and 5×5 groups."""
+    """Thin vertical guides between the 3x3, 4x4 and 5x5 groups."""
     for index in range(1, len(rows)):
         if rows[index]["size"] != rows[index - 1]["size"]:
             axis.axvline(index - 0.5, color=GRID, linewidth=1.0, zorder=0)
 
 
-def runtime_figure(rows: list[dict]) -> None:
+def runtime_figure(rows: list[dict], output_dir: Path) -> None:
     figure, axis = plt.subplots(figsize=(6.6, 3.4), layout="constrained")
     x = range(len(rows))
     for offset, prefix, color, marker, name in (
@@ -83,12 +87,12 @@ def runtime_figure(rows: list[dict]) -> None:
     size_separators(axis, rows)
     style(axis, "Mili giây (thang log)")
     axis.legend(frameon=False, loc="upper left")
-    figure.savefig(IMAGES / "thoi_gian.pdf")
+    figure.savefig(output_dir / "thoi_gian.pdf")
     plt.close(figure)
 
 
 def bar_panels(rows: list[dict], panels: list[tuple[str, str]], shape: tuple[int, int],
-               size: tuple[float, float], output: str) -> None:
+               size: tuple[float, float], output: Path) -> None:
     figure, axes = plt.subplots(*shape, figsize=size, layout="constrained")
     labels = [row["label"] for row in rows]
     for axis, (column, title) in zip(axes.flat, panels):
@@ -99,24 +103,27 @@ def bar_panels(rows: list[dict], panels: list[tuple[str, str]], shape: tuple[int
         size_separators(axis, rows)
         style(axis, "")
         axis.set_ylim(bottom=0, top=max(1, max(values)) * 1.08)
-    figure.savefig(IMAGES / output)
+        axis.yaxis.set_major_formatter(FuncFormatter(_vietnamese_thousands))
+    figure.savefig(output)
     plt.close(figure)
 
 
 def main(argv: list[str]) -> int:
-    if len(argv) != 1:
+    if len(argv) not in (1, 2):
         print(__doc__)
         return 2
-    rows = load(Path(argv[0]))
-    IMAGES.mkdir(exist_ok=True)
-    runtime_figure(rows)
+    summary = Path(argv[0])
+    output_dir = Path(argv[1]) if len(argv) == 2 else summary.parent / "figures"
+    output_dir.mkdir(parents=True, exist_ok=True)
+    rows = load(summary)
+    runtime_figure(rows, output_dir)
     bar_panels(rows, [("sat_calls", "Số truy vấn SAT"), ("decisions", "Decisions"),
                       ("propagations", "Propagations"), ("backtracks", "Backtracks")],
-               (2, 2), (6.6, 5.0), "tim_kiem.pdf")
+               (2, 2), (6.6, 5.0), output_dir / "tim_kiem.pdf")
     bar_panels(rows, [("num_clauses", "Số clause của KB cuối"),
                       ("num_auxiliary", "Số biến phụ của KB cuối")],
-               (1, 2), (6.6, 2.8), "kich_thuoc.pdf")
-    print(f"Wrote 3 figures to {IMAGES}")
+               (1, 2), (6.6, 2.8), output_dir / "kich_thuoc.pdf")
+    print(f"Wrote 3 figures to {output_dir}")
     return 0
 
 

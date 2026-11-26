@@ -33,7 +33,8 @@ def create_app(
     app.extensions["session_store"] = store
 
     def _session_id() -> str:
-        header_sid = request.headers.get("X-Session-Id")
+        # Tests may pin a session with a header; real clients only use the signed cookie.
+        header_sid = request.headers.get("X-Session-Id") if app.testing else None
         if header_sid:
             return header_sid
         sid = session.get("sid")

@@ -238,3 +238,19 @@ def test_input_order_and_previous_calls_do_not_change_witnesses_or_search_counts
 def test_invalid_inputs_are_rejected(clues, initial, error):
     with pytest.raises(error):
         check_uniqueness(clues, Board(1), initial)
+
+
+@pytest.mark.parametrize(
+    "path", sorted((PROJECT_SOURCE / "puzzles").glob("*.json")), ids=lambda path: path.name
+)
+def test_every_committed_puzzle_is_unique_from_its_clues_alone(path):
+    puzzle = load_puzzle(path)
+    clues = [(character.cell, character.clue) for character in puzzle.characters]
+
+    result = check_uniqueness(clues, puzzle.board, {})
+
+    assert result.solution_count == 1
+    assert result.first_solution == {
+        i: character.status is Status.CRIMINAL
+        for i, character in enumerate(puzzle.characters, 1)
+    }
