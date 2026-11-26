@@ -119,7 +119,7 @@ Hoàng Trọng Nghĩa & OpenAI Codex & Xây dựng script tổng hợp kết qu�
 \end{longtable}
 }
 
-Các prompt chính của từng thành viên được liệt kê dưới đây dưới dạng tóm lược nội dung yêu cầu; câu trong ngoặc kép là trích nguyên văn.
+Các prompt chính của từng thành viên được liệt kê dưới đây dưới dạng tóm lược nội dung yêu cầu.
 
 \subsection*{Phan Chí Cao}
 \begin{itemize}
@@ -141,9 +141,9 @@ Các prompt chính của từng thành viên được liệt kê dưới đây d
 
 \subsection*{Lâm Duy Minh}
 \begin{itemize}
-\item ``Cài đặt LogicAgent trong \texttt{deduction/logic/agent.py}: phân loại entailment 4 nhãn, chọn ô bị ép đầu tiên theo thứ tự hàng trước, vòng lặp giải không đoán và bộ kiểm thử tương ứng.''
-\item ``Cài đặt Deduction Trace (ghi từng bước, active clues, truy vấn SAT, trạng thái kết thúc SOLVED/STUCK/INCONSISTENT, có \texttt{to\_dict()}) và Hint tìm tập clue tối thiểu bằng cách bỏ thử từng clue trên \texttt{PublicState}.''
-\item ``Thiết kế thêm các bộ puzzle 3×3, 4×4, 5×5 dùng cả PARITY và COMPARE, tên tiếng Việt sắp theo thứ tự hàng trước, giữ vùng CELLS $\le 9$, có độ khó buộc DPLL rẽ nhánh, kèm script \texttt{scripts/check\_puzzles.py} kiểm tra nghiệm duy nhất và giải không đoán.''
+\item Cài đặt tác tử suy diễn: phân loại hệ quả bốn nhãn, chọn ô bị ép đầu tiên theo thứ tự hàng trước, vòng lặp giải không đoán và các kiểm thử tương ứng.
+\item Cài đặt deduction trace và chức năng gợi ý tìm tập clue tối thiểu chỉ trên trạng thái công khai.
+\item Thiết kế bộ puzzle $3\times3$, $4\times4$, $5\times5$ dùng cả hai extension, cùng script kiểm tra nghiệm duy nhất và khả năng giải không đoán.
 \end{itemize}
 
 \subsection*{Hoàng Trọng Nghĩa}
