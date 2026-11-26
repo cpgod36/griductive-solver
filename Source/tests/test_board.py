@@ -102,3 +102,10 @@ def test_region_json_round_trip(region):
 def test_malformed_regions(data):
     with pytest.raises(PuzzleFormatError):
         parse_region(data)
+
+
+def test_row_number_with_thousands_of_digits_is_a_clean_invalid_cell():
+    huge = "A" + "9" * 5000
+    assert not Board(3).contains(huge)
+    with pytest.raises(InvalidCellError):
+        Board(3).position(huge)

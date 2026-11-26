@@ -51,12 +51,12 @@ Prints, for every step, the active clues, the CRIMINAL / INNOCENT / UNKNOWN labe
 ```bash
 python scripts/trace.py puzzles/puzzle_4x4_01.json             # summary per step
 python scripts/trace.py puzzles/puzzle_4x4_01.json --queries   # also every SAT query
-python scripts/trace.py puzzles/puzzle_4x4_01.json --json trace.json
+python scripts/trace.py puzzles/puzzle_4x4_01.json --json benchmark/results/trace.json
 ```
 
 ## Validate the puzzles
 
-Checks that every clue holds, that the clues plus the initial face-up statuses have exactly one solution, and that the puzzle can be solved without guessing; then prints solver statistics:
+Checks that every clue holds, that the complete clue set alone has exactly one solution, and that the puzzle can be solved without guessing from its initial face-up cards; then prints solver statistics:
 
 ```bash
 python scripts/check_puzzles.py              # every file in puzzles/
@@ -69,10 +69,47 @@ Runs the agent on every puzzle in its own process (default timeout 30 s) and wri
 
 ```bash
 python -m benchmark                                   # writes benchmark/results/benchmark.csv
-python -m benchmark --timeout 60 --output results.csv
+python -m benchmark --timeout 60 --output benchmark/results/results.csv
+python -m benchmark --timeout 0.3 --output benchmark/results/timeout.csv   # timeout demo, exits with code 1
+```
+
+Repeated runs with medians, min-max ranges, charts and machine metadata (the data used in the report):
+
+```bash
+python -m benchmark.report --puzzles puzzles --repeats 10 --timeout 30 --output benchmark/results/report
+python scripts/make_report_figures.py benchmark/results/report/summary.csv benchmark/results/report/figures
 ```
 
 Column definitions are in `benchmark/README.md`.
+
+## Puzzle file format
+
+A puzzle is a JSON object. Characters may be listed in any order; display names must increase alphabetically in row-major order (A1, B1, ..., A2, ...). `initial` lists the cards that start face-up. Every character has a `status` and a `clue`; the game never sends the status or clue of a face-down card to the browser.
+
+```json
+{
+  "name": "Example",
+  "size": 3,
+  "initial": ["B2"],
+  "characters": [
+    {"cell": "A1", "name": "Anh", "occupation": "Auditor", "status": "INNOCENT",
+     "clue": {"type": "EXACTLY", "k": 1, "region": {"type": "ROW", "row": 1}}},
+    ...
+  ]
+}
+```
+
+| Clue `type` | Fields | Meaning |
+|---|---|---|
+| `FACT` | `cell`, `status` | that cell has that status |
+| `SAME`, `DIFFERENT` | `a`, `b` | two distinct cells have the same / different status |
+| `EXACTLY`, `AT_LEAST`, `AT_MOST` | `k`, `region` | number of criminals in the region, `0 <= k <= |region|` |
+| `PARITY` (extension) | `parity` (`EVEN` or `ODD`), `region` | parity of the number of criminals in the region |
+| `COMPARE` (extension) | `relation` (`MORE`, `FEWER` or `EQUAL`), `left`, `right` | compares the criminal counts of two regions |
+
+Regions: `{"type": "ROW", "row": 2}`, `{"type": "COLUMN", "column": "B"}`, `{"type": "NEIGHBORS", "of": "B2"}` (up to 8 surrounding cells) and `{"type": "CELLS", "cells": ["A1", "C3"]}` (non-empty, no duplicates).
+
+Imported files are checked for format, clue validity, consistency with the stated statuses and total CNF size (at most 20,000 clauses). Uniqueness and the no-guess run are checked offline by `scripts/check_puzzles.py`.
 
 ## Run the tests
 

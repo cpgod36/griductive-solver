@@ -100,6 +100,7 @@ def test_engine_reveals_a_card_once_under_concurrent_verdicts():
 
 def test_concurrent_web_steps_never_duplicate_a_card():
     app = create_app(puzzle_dirs=[SOURCE / "puzzles"], secret_key="test")
+    app.config["TESTING"] = True
     headers = {"X-Session-Id": "race"}
     app.test_client().post(
         "/api/game/load", json={"puzzle_id": "puzzles/puzzle_5x5_02.json"}, headers=headers

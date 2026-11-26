@@ -122,5 +122,5 @@ python -m benchmark --timeout 0.3 --output benchmark/results/timeout-demo.csv
 This command is expected to return exit code `1` when any puzzle times out.
 The 0.3-second limit includes process startup; timeout checkpoint counters and
 worker/solver runtimes are lower bounds, not completed measurements. The
-number of timeouts can vary by machine and load. See
-[`docs/BAO_CAO_NGHIA.md`](../../docs/BAO_CAO_NGHIA.md) for the measured report.
+number of timeouts can vary by machine and load. The measured results are
+discussed in the experiments section of the project report.

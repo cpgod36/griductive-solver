@@ -3,16 +3,15 @@
 
 \subsection{Bộ puzzle}
 
-Bộ thực nghiệm gồm chín puzzle do nhóm tự thiết kế, gồm bốn puzzle $3\times3$, ba puzzle $4\times4$ và hai puzzle $5\times5$ (mức stress mà đề cho phép). Tên màn chơi, tên và nghề nghiệp nhân vật đều do nhóm đặt. Bảng~\ref{tab:puzzles} tóm tắt đặc điểm của từng puzzle. Ba puzzle $3\times3$ đầu chỉ dùng sáu loại clue bắt buộc. Sáu puzzle còn lại kết hợp cả hai extension với đủ bốn loại vùng. Mọi vùng tường minh có không quá $5$ ô, nhỏ hơn nhiều so với ngưỡng gây bùng nổ số clause của phép mã hóa tổ hợp.
+Bộ thực nghiệm gồm chín puzzle do nhóm tự thiết kế, gồm bốn puzzle $3\times3$, ba puzzle $4\times4$ và hai puzzle $5\times5$ (đề cho phép dùng bàn $5\times5$ làm trường hợp kiểm tra tải). Trong các bảng và biểu đồ, tên tệp \texttt{puzzle\_3x3\_01.json} được viết gọn là \texttt{3x3\_01}. Tên màn chơi, tên và nghề nghiệp nhân vật đều do nhóm đặt. Bảng~\ref{tab:puzzles} tóm tắt đặc điểm của từng puzzle. Ba puzzle $3\times3$ đầu chỉ dùng sáu loại clue bắt buộc. Sáu puzzle còn lại kết hợp cả hai extension với đủ bốn loại vùng. Mọi vùng tường minh có không quá $5$ ô, nhỏ hơn nhiều so với ngưỡng gây bùng nổ số clause của phép mã hóa tổ hợp.
 
 {\small\renewcommand{\arraystretch}{1.25}
-\begin{longtable}{|l|c|c|>{\raggedright\arraybackslash}p{0.5\linewidth}|}
-\caption{Bộ puzzle thực nghiệm.}\label{tab:puzzles} \\
+\begin{table}[H]
+\centering
+\caption{Bộ puzzle thực nghiệm.}\label{tab:puzzles}
+\begin{tabular}{|l|c|c|>{\raggedright\arraybackslash}p{0.5\linewidth}|}
 \hline
 \textbf{Puzzle} & \textbf{N} & \textbf{\makecell{Thẻ ngửa\\ ban đầu}} & \textbf{Các loại clue (số lượng)} \\ \hline
-\endhead
-\hline
-\endlastfoot
 \texttt{3x3\_01} & 3 & 1 & EXACTLY (4), FACT, SAME, DIFFERENT, AT\_LEAST, AT\_MOST \\ \hline
 \texttt{3x3\_02} & 3 & 1 & EXACTLY (4), FACT, SAME, DIFFERENT, AT\_LEAST, AT\_MOST \\ \hline
 \texttt{3x3\_03} & 3 & 2 & FACT (2), EXACTLY (2), AT\_MOST (2), SAME, DIFFERENT, AT\_LEAST \\ \hline
@@ -22,20 +21,22 @@ Bộ thực nghiệm gồm chín puzzle do nhóm tự thiết kế, gồm bốn 
 \texttt{4x4\_03} & 4 & 2 & EXACTLY (9), PARITY (5), COMPARE (2) \\ \hline
 \texttt{5x5\_01} & 5 & 3 & EXACTLY (15), COMPARE (4), PARITY (3), AT\_LEAST (2), DIFFERENT \\ \hline
 \texttt{5x5\_02} & 5 & 3 & EXACTLY (15), COMPARE (4), SAME (2), PARITY, DIFFERENT, AT\_LEAST, AT\_MOST \\
-\end{longtable}
+\hline
+\end{tabular}
+\end{table}
 }
 
-Mọi puzzle được kiểm định bằng \texttt{scripts/check\_puzzles.py} theo bốn điều kiện: tệp đúng định dạng; mọi clue đúng trên lời giải đã lưu, theo evaluator ngữ nghĩa; toàn bộ clue cùng trạng thái các thẻ ngửa ban đầu có đúng một nghiệm và nghiệm đó trùng lời giải đã lưu; và tác tử giải trọn puzzle từ các thẻ ngửa ban đầu mà không đoán. Cả chín puzzle đều đạt. Với \texttt{3x3\_02} và \texttt{4x4\_03}, tính duy nhất phụ thuộc vào trạng thái các thẻ ngửa ban đầu: nếu bỏ các unit clause đó thì riêng tập clue có nhiều hơn một nghiệm. Đây là quy ước có chủ đích, vì trạng thái các thẻ ngửa ban đầu là thông tin công khai ngay từ đầu ván.
+Mọi puzzle được kiểm định bằng \texttt{scripts/check\_puzzles.py} theo bốn điều kiện: tệp đúng định dạng; mọi clue đúng trên lời giải đã lưu, theo evaluator ngữ nghĩa; riêng toàn bộ tập clue, không kèm trạng thái của các thẻ ngửa ban đầu, có đúng một nghiệm và nghiệm đó trùng lời giải đã lưu; và tác tử giải trọn puzzle từ các thẻ ngửa ban đầu mà không đoán. Cả chín puzzle đều đạt. Đây là điều kiện chặt hơn việc cho phép dùng thêm trạng thái các thẻ ngửa ban đầu: lời giải đã được xác định chỉ bởi các clue.
 
 \subsection{Môi trường và phương pháp đo}
 
-Thực nghiệm chạy ngày 26/11/2026 trên máy AMD Ryzen AI 7 PRO 350, bộ nhớ 23,6 GB, Windows 11 Pro, Python 3.12.9. Mỗi puzzle được chạy $10$ lần, tuần tự, với thời hạn $30$ giây cho mỗi lượt; không lượt nào bị loại, kể cả lượt đầu. Mỗi lượt chạy trong một tiến trình riêng với \texttt{GameEngine} và tác tử mới. \texttt{GameEngine} dùng một bộ phân loại riêng để kiểm tra verdict, nên các bộ đếm chỉ phản ánh công việc của tác tử giải. Các đại lượng được ghi cho mỗi lượt là:
+Thực nghiệm chạy ngày 26/11/2026 trên máy AMD Ryzen AI 7 PRO 350, bộ nhớ 23,6 GB, Windows 11 Pro, Python 3.12.9. Mỗi puzzle được chạy $10$ lần, tuần tự, với thời hạn $30$ giây cho mỗi lượt; không lượt nào bị loại, kể cả lượt đầu. Mỗi lượt chạy trong một tiến trình riêng với \texttt{GameEngine} và tác tử mới. \texttt{GameEngine} dùng một thể hiện \texttt{LogicAgent} riêng (cùng thủ tục phân loại) để kiểm tra verdict, nên các bộ đếm chỉ phản ánh công việc của tác tử giải. Các đại lượng được ghi cho mỗi lượt là:
 
 \begin{itemize}
 \item số biến chính, số biến phụ và số clause của KB công khai cuối cùng (sau khi giải xong, KB gồm mọi clue và mọi trạng thái), không tính giả định tạm thời;
 \item số truy vấn SAT và tổng decisions, propagations, backtracks của tác tử, theo định nghĩa ở Bảng~\ref{tab:stats};
 \item số bước suy diễn, tức số verdict được chấp nhận, không tính các thẻ ngửa ban đầu;
-\item \emph{thời gian xử lý}: thời gian đo bên trong tiến trình con, gồm đọc puzzle, mã hóa, suy diễn và kiểm tra verdict của \texttt{GameEngine}, không gồm thời gian khởi động tiến trình;
+\item \emph{thời gian xử lý}: thời gian đo bên trong tiến trình con, gồm đọc puzzle, mã hóa, suy diễn, kiểm tra verdict của \texttt{GameEngine} và ghi điểm kiểm tra sau mỗi bước, không gồm thời gian khởi động tiến trình;
 \item \emph{thời gian DPLL}: tổng thời gian các lần gọi bộ giải của tác tử.
 \end{itemize}
 
@@ -46,46 +47,50 @@ Các bộ đếm là tất định và giống hệt nhau trong cả $10$ lượ
 Cả $90/90$ lượt đều kết thúc ở \texttt{SOLVED}, không có lỗi hay quá hạn. Bảng~\ref{tab:counters} và Bảng~\ref{tab:times} trình bày kết quả.
 
 {\small\renewcommand{\arraystretch}{1.25}
-\begin{longtable}{|l|r|r|r|r|r|r|r|r|}
-\caption{Kích thước CNF và các bộ đếm của tác tử.}\label{tab:counters} \\
+\begin{table}[H]
+\centering
+\caption{Kích thước CNF và các bộ đếm của tác tử.}\label{tab:counters}
+\begin{tabular}{|l|r|r|r|r|r|r|r|r|}
 \hline
 \textbf{Puzzle} & \textbf{\makecell{Biến\\ chính}} & \textbf{\makecell{Biến\\ phụ}} & \textbf{Clause} & \textbf{\makecell{Truy vấn\\ SAT}} & \textbf{Decisions} & \textbf{\makecell{Propa-\\ gations}} & \textbf{\makecell{Back-\\ tracks}} & \textbf{Bước} \\ \hline
-\endhead
-\hline
-\endlastfoot
 \texttt{3x3\_01} & 9 & 0 & 130 & 72 & 0 & 414 & 0 & 8 \\ \hline
-\texttt{3x3\_02} & 9 & 0 & 32 & 72 & 0 & 405 & 0 & 8 \\ \hline
+\texttt{3x3\_02} & 9 & 0 & 34 & 72 & 0 & 405 & 0 & 8 \\ \hline
 \texttt{3x3\_03} & 9 & 0 & 30 & 56 & 0 & 345 & 0 & 7 \\ \hline
 \texttt{3x3\_04} & 9 & 8 & 88 & 56 & 26 & 482 & 2 & 7 \\ \hline
 \texttt{4x4\_01} & 16 & 11 & 487 & 182 & 274 & 2.605 & 9 & 13 \\ \hline
 \texttt{4x4\_02} & 16 & 9 & 516 & 182 & 606 & 3.295 & 60 & 13 \\ \hline
-\texttt{4x4\_03} & 16 & 12 & 657 & 210 & 325 & 3.971 & 16 & 14 \\ \hline
+\texttt{4x4\_03} & 16 & 12 & 549 & 210 & 327 & 3.995 & 16 & 14 \\ \hline
 \texttt{5x5\_01} & 25 & 12 & 1.652 & 506 & 2.135 & 10.630 & 121 & 22 \\ \hline
 \texttt{5x5\_02} & 25 & 3 & 2.332 & 506 & 1.816 & 10.156 & 88 & 22 \\
-\end{longtable}
+\hline
+\end{tabular}
+\end{table}
 }
 
 {\small\renewcommand{\arraystretch}{1.25}
-\begin{longtable}{|l|r|r|}
-\caption{Thời gian, đơn vị mili giây, dạng trung vị [nhỏ nhất--lớn nhất] của 10 lượt.}\label{tab:times} \\
+\begin{table}[H]
+\centering
+\caption{Thời gian, đơn vị mili giây, dạng trung vị [nhỏ nhất; lớn nhất] của 10 lượt.}\label{tab:times}
+\begin{tabular}{|l|r|r|}
 \hline
 \textbf{Puzzle} & \textbf{Thời gian xử lý} & \textbf{Thời gian DPLL} \\ \hline
-\endhead
+\texttt{3x3\_01} & 7,4 [7,0; 9,3] & 2,9 [2,8; 3,2] \\ \hline
+\texttt{3x3\_02} & 6,6 [6,3; 6,9] & 2,5 [2,4; 2,6] \\ \hline
+\texttt{3x3\_03} & 5,9 [5,7; 6,9] & 2,2 [2,2; 2,9] \\ \hline
+\texttt{3x3\_04} & 12,3 [12,0; 13,4] & 6,6 [6,5; 7,6] \\ \hline
+\texttt{4x4\_01} & 135,0 [132,8; 135,5] & 100,7 [99,4; 101,2] \\ \hline
+\texttt{4x4\_02} & 195,9 [191,7; 202,7] & 150,2 [146,9; 156,0] \\ \hline
+\texttt{4x4\_03} & 343,0 [335,4; 369,9] & 270,9 [265,2; 292,3] \\ \hline
+\texttt{5x5\_01} & 1.399,8 [1.369,9; 1.410,0] & 1.189,7 [1.162,5; 1.200,3] \\ \hline
+\texttt{5x5\_02} & 2.805,0 [2.783,9; 2.850,1] & 2.429,1 [2.411,8; 2.471,2] \\
 \hline
-\endlastfoot
-\texttt{3x3\_01} & 6,8 [6,6--7,6] & 2,8 [2,7--3,1] \\ \hline
-\texttt{3x3\_02} & 6,2 [5,8--7,6] & 2,3 [2,3--2,6] \\ \hline
-\texttt{3x3\_03} & 5,9 [5,5--6,2] & 2,1 [2,1--2,4] \\ \hline
-\texttt{3x3\_04} & 12,0 [11,7--14,6] & 6,3 [6,2--7,0] \\ \hline
-\texttt{4x4\_01} & 132,3 [130,3--148,0] & 98,5 [97,2--110,9] \\ \hline
-\texttt{4x4\_02} & 191,0 [184,1--193,8] & 146,1 [141,6--148,1] \\ \hline
-\texttt{4x4\_03} & 350,5 [346,7--357,0] & 278,0 [275,4--282,7] \\ \hline
-\texttt{5x5\_01} & 1.370,6 [1.349,0--1.407,2] & 1.164,9 [1.148,4--1.204,3] \\ \hline
-\texttt{5x5\_02} & 2.768,5 [2.732,9--2.840,2] & 2.395,0 [2.368,8--2.461,6] \\
-\end{longtable}
+\end{tabular}
+\end{table}
 }
 
 \subsection{Biểu đồ}
+
+Hình~\ref{fig:thoigian} biểu diễn hai loại thời gian của Bảng~\ref{tab:times} trên thang log, để các bàn có thời gian chênh nhau hàng trăm lần cùng đọc được trên một trục. Hình~\ref{fig:timkiem} và Hình~\ref{fig:kichthuoc} biểu diễn các bộ đếm và kích thước KB của Bảng~\ref{tab:counters}; các vạch dọc mảnh ngăn ba nhóm kích thước bàn.
 
 \begin{figure}[H]
 \centering
@@ -114,11 +119,11 @@ Cả $90/90$ lượt đều kết thúc ở \texttt{SOLVED}, không có lỗi ha
 
 \textbf{Ba puzzle chỉ cần lan truyền đơn vị.} Ba puzzle $3\times3$ đầu có decisions $=$ backtracks $=0$: mọi truy vấn được kết luận chỉ bằng lan truyền đơn vị, kể cả các truy vấn trả về SAT. Sáu puzzle dùng extension đều cần rẽ nhánh và quay lui. Một nguyên nhân khả dĩ là chuỗi XOR của \texttt{PARITY} gồm các clause ba literal có biến phụ, chỉ trở thành unit clause khi hai trong ba biến đã được gán. Tuy vậy các puzzle này cũng khác ở kích thước bàn và số clue, nên thực nghiệm không tách được riêng ảnh hưởng của từng extension; muốn tách cần so sánh trên các cặp puzzle chỉ khác nhau ở một loại clue.
 
-\textbf{Thời gian tăng nhanh theo kích thước bàn.} Thời gian xử lý trung vị là khoảng $6$--$12$ ms với $3\times3$, $132$--$351$ ms với $4\times4$ và $1{,}4$--$2{,}8$ giây với $5\times5$. Ba yếu tố cùng tăng: số truy vấn SAT, số clause của KB và lượng tìm kiếm trong mỗi truy vấn. Phần lớn thời gian nằm trong DPLL của tác tử: từ $74\%$ (\texttt{4x4\_01}) tới $87\%$ (\texttt{5x5\_02}) với các bàn $4\times4$ và $5\times5$. Phần còn lại gồm mã hóa KB ở mỗi bước và việc \texttt{GameEngine} phân loại lại ô để kiểm tra verdict.
+\textbf{Thời gian tăng nhanh theo kích thước bàn.} Thời gian xử lý trung vị là khoảng $6$--$12$ mili giây với $3\times3$, $135$--$343$ mili giây với $4\times4$ và $1{,}4$--$2{,}8$ giây với $5\times5$. Ba yếu tố cùng tăng: số truy vấn SAT, số clause của KB và lượng tìm kiếm trong mỗi truy vấn. Phần lớn thời gian nằm trong DPLL của tác tử: từ $75\%$ (\texttt{4x4\_01}) tới $87\%$ (\texttt{5x5\_02}) với các bàn $4\times4$ và $5\times5$. Phần còn lại gồm đọc puzzle, mã hóa KB ở mỗi bước (kể cả lần dựng KB để ghi số liệu), việc \texttt{GameEngine} phân loại lại ô để kiểm tra verdict và việc ghi điểm kiểm tra.
 
-\textbf{Số decisions không đủ giải thích thời gian.} \texttt{5x5\_02} có ít decisions hơn \texttt{5x5\_01} ($1.816$ so với $2.135$) và số propagations gần bằng nhau, nhưng thời gian DPLL gấp khoảng $2{,}1$ lần. KB cuối của \texttt{5x5\_02} có nhiều clause hơn ($2.332$ so với $1.652$). Mỗi lượt lan truyền trong cài đặt hiện tại duyệt lại toàn bộ danh sách clause còn lại, nên chi phí của mỗi phép gán tăng theo số clause. Đây là lý do các kỹ thuật như watched literals~\cite{handbook} cải thiện đáng kể bộ giải thực tế.
+\textbf{Số decisions không đủ giải thích thời gian.} \texttt{5x5\_02} có ít decisions hơn \texttt{5x5\_01} ($1.816$ so với $2.135$) và số propagations gần bằng nhau, nhưng thời gian DPLL gấp khoảng $2{,}0$ lần. KB cuối của \texttt{5x5\_02} có nhiều clause hơn ($2.332$ so với $1.652$). Mỗi lượt lan truyền trong cài đặt hiện tại duyệt lại toàn bộ danh sách clause còn lại, nên chi phí của mỗi phép gán tăng theo số clause. Đây chính là chi phí mà kỹ thuật watched literals~\cite{chaff} được thiết kế để giảm.
 
-\textbf{Số đo ổn định.} Với các puzzle $4\times4$ và $5\times5$, độ rộng khoảng nhỏ nhất--lớn nhất bằng từ $3\%$ đến $13\%$ trung vị; khoảng tương đối rộng hơn ở các puzzle $3\times3$ vì thời gian tuyệt đối chỉ vài mili giây.
+\textbf{Số đo ổn định.} Với các puzzle $4\times4$ và $5\times5$, độ rộng khoảng nhỏ nhất--lớn nhất bằng từ $2\%$ đến $10\%$ trung vị, với cả hai loại thời gian. Ở các puzzle $3\times3$, độ rộng này từ khoảng $5\%$ đến $33\%$: thời gian tuyệt đối chỉ vài mili giây, nên một dao động nhỏ của hệ điều hành cũng làm khoảng giãn rộng.
 
 \subsection{Trường hợp lỗi}
 \label{sec:loi}
@@ -126,29 +131,36 @@ Cả $90/90$ lượt đều kết thúc ở \texttt{SOLVED}, không có lỗi ha
 \textbf{Quá thời hạn.} Để minh họa cách xử lý lượt không hoàn tất, chín puzzle được chạy thêm một lượt riêng với thời hạn $0{,}3$ giây. Thời hạn tính từ phía tiến trình cha, gồm cả khoảng $0{,}1$ giây khởi động tiến trình con. Kết quả ở Bảng~\ref{tab:timeout}: sáu puzzle \texttt{SOLVED}, ba puzzle \texttt{TIMEOUT}; tệp kết quả vẫn giữ đủ chín dòng và chương trình trả mã thoát $1$ để báo có lượt không hoàn tất. Với lượt quá hạn, các bộ đếm là giá trị tại điểm kiểm tra hoàn chỉnh cuối cùng trước khi tiến trình bị dừng, tức chỉ là cận dưới của công việc đã làm; chúng không phải số liệu của một lần giải xong.
 
 {\small\renewcommand{\arraystretch}{1.25}
-\begin{longtable}{|l|l|r|r|r|}
-\caption{Lượt chạy với thời hạn 0,3 giây.}\label{tab:timeout} \\
+\begin{table}[H]
+\centering
+\caption{Lượt chạy với thời hạn 0,3 giây.}\label{tab:timeout}
+\begin{tabular}{|l|l|r|r|r|}
 \hline
 \textbf{Puzzle} & \textbf{Kết quả} & \textbf{\makecell{Thẻ đã ngửa\\ tại điểm kiểm tra}} & \textbf{\makecell{Truy vấn SAT\\ tại điểm kiểm tra}} & \textbf{\makecell{Bước\\ đã xong}} \\ \hline
-\endhead
-\hline
-\endlastfoot
 \texttt{3x3\_01} -- \texttt{3x3\_04} & \texttt{SOLVED} & 9 & 56--72 & 7--8 \\ \hline
 \texttt{4x4\_01} & \texttt{SOLVED} & 16 & 182 & 13 \\ \hline
 \texttt{4x4\_02} & \texttt{SOLVED} & 16 & 182 & 13 \\ \hline
 \texttt{4x4\_03} & \texttt{TIMEOUT} & 11 & 180 & 9 \\ \hline
-\texttt{5x5\_01} & \texttt{TIMEOUT} & 8 & 200 & 5 \\ \hline
-\texttt{5x5\_02} & \texttt{TIMEOUT} & 5 & 86 & 2 \\
-\end{longtable}
+\texttt{5x5\_01} & \texttt{TIMEOUT} & 7 & 164 & 4 \\ \hline
+\texttt{5x5\_02} & \texttt{TIMEOUT} & 4 & 44 & 1 \\
+\hline
+\end{tabular}
+\end{table}
 }
 
-\textbf{Các trạng thái dừng bất thường.} Trên bộ puzzle hợp lệ, tác tử không gặp \texttt{STUCK}, \texttt{INCONSISTENT} hay \texttt{REJECTED}. Ba trạng thái này được kiểm chứng bằng kiểm thử tự động trên dữ liệu dựng riêng: một puzzle có nghiệm duy nhất khi biết mọi clue nhưng clue ban đầu không ép được ô nào (tác tử dừng ở \texttt{STUCK}, Hint không gợi ý); một trạng thái công khai có các clue mâu thuẫn (tác tử dừng ở \texttt{INCONSISTENT} và không gửi verdict nào); và một \texttt{GameEngine} dùng bộ phân loại khác với tác tử (tác tử dừng ở \texttt{REJECTED} với lý do do \texttt{GameEngine} trả về). Tương tự, giao diện web được kiểm thử để từ chối tệp puzzle tải lên có tham số clue không hợp lệ, có trạng thái khai báo làm sai clue, hoặc có tập clue mâu thuẫn; bộ mã hóa được kiểm thử để từ chối các clue vượt giới hạn kích thước.
+\textbf{Các trạng thái dừng bất thường.} Trên bộ puzzle hợp lệ, tác tử không gặp \texttt{STUCK}, \texttt{INCONSISTENT} hay \texttt{REJECTED}. Ba trạng thái này được kiểm chứng bằng kiểm thử tự động trên dữ liệu dựng riêng. Ví dụ cho \texttt{STUCK} là một puzzle $3\times3$ có nghiệm duy nhất khi biết mọi clue, nhưng thẻ ngửa ban đầu duy nhất \texttt{B3} (innocent) mang clue \texttt{AT\_LEAST 0} trên hàng 1, vốn luôn đúng. $KB_0$ chỉ gồm $\neg C_{\texttt{B3}}$, nên cả hai truy vấn của mọi ô úp đều SAT; \texttt{scripts/trace.py} in ra:
+\begin{Verbatim}[breaklines=true, fontsize=\footnotesize, frame=single]
+Result: STUCK after 0 step(s)
+Face-down cells at the end: A1=UNKNOWN, B1=UNKNOWN, C1=UNKNOWN, A2=UNKNOWN, B2=UNKNOWN, C2=UNKNOWN, A3=UNKNOWN, C3=UNKNOWN
+Totals: 16 SAT calls, 0 decisions, 32 propagations, 0 backtracks
+\end{Verbatim}
+Tác tử dừng sau $16$ truy vấn mà không gửi verdict nào, và Hint cũng không đưa ra gợi ý. Hai trường hợp còn lại là: một trạng thái công khai có các clue mâu thuẫn (tác tử dừng ở \texttt{INCONSISTENT} và không gửi verdict nào); và một \texttt{GameEngine} dùng bộ phân loại khác với tác tử (tác tử dừng ở \texttt{REJECTED} với lý do do \texttt{GameEngine} trả về). Tương tự, giao diện web được kiểm thử để từ chối tệp puzzle tải lên có tham số clue không hợp lệ, có trạng thái khai báo làm sai clue, có tập clue mâu thuẫn hoặc có tổng số clause vượt ngưỡng; bộ mã hóa được kiểm thử để từ chối các clue vượt giới hạn kích thước.
 
 \subsection{Hạn chế}
 
 \begin{itemize}
 \item \textbf{Phép mã hóa đếm tổ hợp.} Số clause tăng theo hệ số nhị thức của kích thước vùng; phép mã hóa phù hợp với vùng nhỏ của trò chơi nhưng không mở rộng được cho vùng lớn, nên bộ mã hóa đặt giới hạn $100.000$ clause cho mỗi clue.
-\item \textbf{DPLL cơ bản.} Bộ giải không có học mệnh đề xung đột, watched literals hay heuristic chọn biến; nó sao chép bảng gán ở mỗi nhánh và duyệt lại toàn bộ clause ở mỗi lượt lan truyền.
+\item \textbf{DPLL cơ bản.} Bộ giải không có học mệnh đề xung đột~\cite{cdcl}, watched literals~\cite{chaff}, luật literal thuần hay heuristic chọn biến; nó sao chép bảng gán ở mỗi nhánh và duyệt lại toàn bộ clause ở mỗi lượt lan truyền.
 \item \textbf{Phân loại mọi ô ở mỗi bước.} Đề yêu cầu phân loại mọi ô chưa xác định, nên số truy vấn SAT là $d(d+1)$, tăng theo bậc bốn của cạnh bàn. Trên \texttt{5x5\_02}, nếu dừng ngay ở ô bị ép đầu tiên thì chỉ cần $138$ truy vấn thay vì $506$. Một mô hình SAT tìm được có thể dùng để loại ngay nhánh SAT của nhiều ô khác, nhưng hệ thống chưa tận dụng điều này.
 \item \textbf{Phạm vi kết luận.} Kết quả dựa trên chín puzzle; chi phí còn phụ thuộc số clause, vị trí thẻ ngửa ban đầu và thứ tự lật, nên không khái quát thành độ phức tạp cho mọi puzzle cùng kích thước.
 \end{itemize}

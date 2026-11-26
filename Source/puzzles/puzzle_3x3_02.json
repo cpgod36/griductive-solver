@@ -18,7 +18,7 @@
     {"cell": "A3", "name": "Khoa", "occupation": "Loader", "status": "INNOCENT",
      "clue": {"type": "AT_LEAST", "k": 2, "region": {"type": "ROW", "row": 3}}},
     {"cell": "B3", "name": "Linh", "occupation": "Navigator", "status": "CRIMINAL",
-     "clue": {"type": "AT_MOST", "k": 2, "region": {"type": "COLUMN", "column": "C"}}},
+     "clue": {"type": "AT_MOST", "k": 1, "region": {"type": "ROW", "row": 2}}},
     {"cell": "C3", "name": "Minh", "occupation": "Pilot", "status": "CRIMINAL",
      "clue": {"type": "EXACTLY", "k": 2, "region": {"type": "ROW", "row": 3}}}
   ]

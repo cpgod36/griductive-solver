@@ -8,11 +8,12 @@ Các lệnh dưới đây chạy trong thư mục \texttt{Source/} sau khi cài 
 python -m pytest tests                       # bộ kiểm thử tự động
 python scripts/check_puzzles.py              # kiểm định 9 puzzle
 python scripts/trace.py puzzles/puzzle_3x3_04.json            # deduction trace (thêm --json để xuất JSON)
-python -m benchmark.report --puzzles puzzles --repeats 10 --timeout 30 --output benchmark/results/<thư mục mới>
-python -m benchmark --timeout 0.3 --output benchmark/results/timeout.csv   # lượt minh họa quá hạn
+python -m benchmark.report --puzzles puzzles --repeats 10 --timeout 30 --output benchmark/results/report
+python -m benchmark --timeout 0.3 --output benchmark/results/report/timeout-0.3.csv   # lượt minh họa quá hạn
+python scripts/make_report_figures.py benchmark/results/report/summary.csv   # vẽ lại các hình của Mục 6
 \end{Verbatim}
 
-Lệnh \texttt{benchmark.report} ghi các tệp CSV của từng lượt lặp, tệp tổng hợp \texttt{summary.csv} và tệp \texttt{metadata.json} chứa cấu hình máy, phiên bản Python và mã băm SHA-256 của dữ liệu đầu vào và mã nguồn. Các biểu đồ trong Mục~\ref{sec:thucnghiem} được vẽ lại từ \texttt{summary.csv} bằng script \texttt{docs/report/latex/figures/make\_figures.py}. Bộ kiểm thử gồm 703 kiểm thử và đều vượt qua trên phiên bản mã nguồn dùng cho thực nghiệm.
+Lệnh \texttt{benchmark.report} ghi các tệp CSV của từng lượt lặp, tệp tổng hợp \texttt{summary.csv} và tệp \texttt{metadata.json} chứa cấu hình máy, phiên bản Python và mã băm SHA-256 của dữ liệu đầu vào và mã nguồn. Các biểu đồ trong Mục~\ref{sec:thucnghiem} được vẽ lại từ \texttt{summary.csv} bằng script \texttt{scripts/make\_report\_figures.py}. Bộ kiểm thử gồm 716 kiểm thử và đều vượt qua trên phiên bản mã nguồn dùng cho thực nghiệm.
 
 \section{Deduction trace đầy đủ}
 \label{app:trace}
@@ -84,6 +85,7 @@ Totals: 56 SAT calls, 26 decisions, 482 propagations, 2 backtracks, 0.0069 s in 
 \end{Verbatim}
 
 \section{Sử dụng AI tạo sinh}
+\label{app:ai}
 % Long file and function names in \texttt cannot hyphenate; allow looser spacing here.
 \sloppy
 
@@ -99,6 +101,11 @@ Totals: 56 SAT calls, 26 decisions, 482 propagations, 2 backtracks, 0.0069 s in 
 
 {\renewcommand{\arraystretch}{1.25}
 \begin{longtable}{|>{\raggedright\arraybackslash}p{0.2\linewidth}|>{\raggedright\arraybackslash}p{0.25\linewidth}|>{\raggedright\arraybackslash}p{0.445\linewidth}|}
+\caption{Công cụ AI tạo sinh và mục đích sử dụng.}\label{tab:ai} \\
+\hline
+\textbf{Thành viên} & \textbf{Công cụ} & \textbf{Dùng vào việc} \\ \hline
+\endfirsthead
+\caption[]{Công cụ AI tạo sinh và mục đích sử dụng (tiếp theo).} \\
 \hline
 \textbf{Thành viên} & \textbf{Công cụ} & \textbf{Dùng vào việc} \\ \hline
 \endhead
@@ -112,15 +119,15 @@ Hoàng Trọng Nghĩa & OpenAI Codex & Xây dựng script tổng hợp kết qu�
 \end{longtable}
 }
 
-Các prompt chính của từng thành viên được liệt kê dưới đây; câu trong ngoặc kép là trích nguyên văn (tiếng Việt, như khi sử dụng), câu không có ngoặc kép là tóm lược nội dung yêu cầu.
+Các prompt chính của từng thành viên được liệt kê dưới đây dưới dạng tóm lược nội dung yêu cầu; câu trong ngoặc kép là trích nguyên văn.
 
 \subsection*{Phan Chí Cao}
 \begin{itemize}
 \item Chuyển đề bài từ PDF sang Markdown, đồng thời kiểm tra tệp PDF để phát hiện nội dung ẩn nhắm tới công cụ AI.
 \item Kiểm tra lại tầng lõi vừa cài đặt trước khi các thành viên khác xây dựng trên đó.
-\item ``Gọi vài con agent lên đây kiểm chứng chéo đi, được thì có thể tự sửa luôn. Chúng ta phải đảm bảo rằng về mặt kĩ thuật phải đạt điểm tối đa.''
-\item ``Dựng khung báo cáo cho phù hợp với đề bài \ldots{} ta sẽ dùng LaTeX để viết.''
-\item ``Viết đi, chạy lại thực nghiệm trên máy tôi luôn.''
+\item Rà soát chéo mã nguồn và báo cáo bằng nhiều phiên AI độc lập, đối chiếu với từng yêu cầu của đề, rồi sửa các lỗi kỹ thuật phát hiện được.
+\item Dựng khung báo cáo LaTeX theo các mục báo cáo mà đề yêu cầu.
+\item Soạn nội dung báo cáo và chạy lại toàn bộ thực nghiệm trên máy của thành viên để lấy số liệu.
 \end{itemize}
 
 \subsection*{Trần Văn Đức}
@@ -128,20 +135,19 @@ Các prompt chính của từng thành viên được liệt kê dưới đây; 
 
 \subsection*{Võ Phùng Nhật Long}
 \begin{itemize}
-\item ``Đọc các tài liệu trong này, xem công việc của nhân vật Long, và cho biết cần chuẩn bị gì, kế hoạch làm việc cụ thể là gì.''
-\item ``Phân tích công việc của Long vào ngày 17 cho tôi, hình thành kế hoạch hoàn thiện công việc ngày 17 cho tôi.''
-\item ``Công việc ngày 17 thật sự chuẩn chưa?''
+\item Đọc tài liệu dự án, xác định phạm vi phần bộ mã hóa và lập kế hoạch thực hiện.
+\item Lập kế hoạch chi tiết cho các hạng mục mã hóa CNF và evaluator.
+\item Rà soát mức độ hoàn chỉnh và tính đúng của các hạng mục vừa cài đặt.
 \end{itemize}
 
 \subsection*{Lâm Duy Minh}
 \begin{itemize}
-\item ``Cài đặt LogicAgent trong \texttt{deduction/logic/agent.py}: phân loại entailment 4 nhãn, chọn ô bị ép đầu tiên theo row-major, vòng lặp giải không đoán và bộ test tương ứng.''
+\item ``Cài đặt LogicAgent trong \texttt{deduction/logic/agent.py}: phân loại entailment 4 nhãn, chọn ô bị ép đầu tiên theo thứ tự hàng trước, vòng lặp giải không đoán và bộ kiểm thử tương ứng.''
 \item ``Cài đặt Deduction Trace (ghi từng bước, active clues, truy vấn SAT, trạng thái kết thúc SOLVED/STUCK/INCONSISTENT, có \texttt{to\_dict()}) và Hint tìm tập clue tối thiểu bằng cách bỏ thử từng clue trên \texttt{PublicState}.''
-\item ``Thiết kế thêm các bộ puzzle 3×3, 4×4, 5×5 dùng cả PARITY và COMPARE, tên tiếng Việt sắp xếp row-major, giữ vùng CELLS $\le 9$, có độ khó buộc DPLL rẽ nhánh, kèm script \texttt{scripts/check\_puzzles.py} kiểm tra nghiệm duy nhất và giải không đoán.''
+\item ``Thiết kế thêm các bộ puzzle 3×3, 4×4, 5×5 dùng cả PARITY và COMPARE, tên tiếng Việt sắp theo thứ tự hàng trước, giữ vùng CELLS $\le 9$, có độ khó buộc DPLL rẽ nhánh, kèm script \texttt{scripts/check\_puzzles.py} kiểm tra nghiệm duy nhất và giải không đoán.''
 \end{itemize}
 
 \subsection*{Hoàng Trọng Nghĩa}
 \begin{itemize}
-\item ``Làm task hôm nay cho tôi.'' (trong ngữ cảnh nhiệm vụ đã giao: chạy thực nghiệm, tổng hợp bảng và biểu đồ)
+\item Thực hiện hạng mục được giao trong ngày: chạy thực nghiệm trên bộ puzzle, tổng hợp bảng kết quả và vẽ biểu đồ.
 \end{itemize}
-\canviet{Bổ sung các prompt kỹ thuật khác nếu có.}

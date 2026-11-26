@@ -17,7 +17,7 @@ from .errors import InvalidCellError, InvalidRegionError
 CellId = str
 
 MAX_SIZE = 26  # One letter per column.
-_CELL_PATTERN = re.compile(r"([A-Z])([1-9][0-9]*)")
+_CELL_PATTERN = re.compile(r"([A-Z])([1-9][0-9]{0,2})")  # Rows never exceed MAX_SIZE.
 
 
 def _make_cell_id(column: int, row: int) -> CellId:

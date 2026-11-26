@@ -5,23 +5,29 @@
 Dự án được chia thành ba giai đoạn. Giao diện dữ liệu chung (định dạng puzzle, kiểu clue và vùng, trạng thái công khai, biểu diễn CNF và giao diện bộ giải SAT) được cố định trước, để các mô-đun còn lại phát triển song song trên cùng một hợp đồng.
 
 {\renewcommand{\arraystretch}{1.25}
-\begin{longtable}{|>{\raggedright\arraybackslash}p{0.24\linewidth}|>{\raggedright\arraybackslash}p{0.68\linewidth}|}
+\begin{table}[H]
+\centering
+\caption{Kế hoạch thực hiện.}\label{tab:kehoach}
+\begin{tabular}{|>{\raggedright\arraybackslash}p{0.24\linewidth}|>{\raggedright\arraybackslash}p{0.68\linewidth}|}
 \hline
 \textbf{Giai đoạn} & \textbf{Nội dung} \\ \hline
-\endhead
-\hline
-\endlastfoot
 Nền móng (09/11--14/11) & Định dạng puzzle và trạng thái công khai; \texttt{GameEngine}; mã hóa CNF cho sáu loại clue bắt buộc và evaluator; bộ giải DPLL; vòng suy diễn trên puzzle 3×3; khung giao diện web \\ \hline
 Hoàn thiện tính năng (15/11--22/11) & Hai extension; kiểm tra nghiệm duy nhất; deduction trace và Hint; bộ puzzle 3×3, 4×4, 5×5; giao diện web đầy đủ; khung chạy thực nghiệm \\ \hline
 Thực nghiệm và báo cáo (23/11--29/11) & Chạy thực nghiệm, bảng và biểu đồ; báo cáo; video demo; kiểm tra bài nộp trên môi trường sạch \\
-\end{longtable}
+\hline
+\end{tabular}
+\end{table}
 }
-\addtocounter{table}{-1}
 
 \subsection{Phân công nhiệm vụ}
 
 {\renewcommand{\arraystretch}{1.25}
 \begin{longtable}{|>{\raggedright\arraybackslash}p{0.221\linewidth}|>{\raggedright\arraybackslash}p{0.40\linewidth}|>{\raggedright\arraybackslash}p{0.274\linewidth}|}
+\caption{Phân công nhiệm vụ.}\label{tab:phancong} \\
+\hline
+\textbf{Thành viên} & \textbf{Mã nguồn} & \textbf{Báo cáo / Video} \\ \hline
+\endfirsthead
+\caption[]{Phân công nhiệm vụ (tiếp theo).} \\
 \hline
 \textbf{Thành viên} & \textbf{Mã nguồn} & \textbf{Báo cáo / Video} \\ \hline
 \endhead
@@ -34,42 +40,46 @@ Thực nghiệm và báo cáo (23/11--29/11) & Chạy thực nghiệm, bảng v�
 \textbf{Hoàng Trọng Nghĩa} (24120103) & Bộ giải DPLL và thống kê; kiểm tra nghiệm duy nhất; chương trình chạy thực nghiệm, sinh bảng và biểu đồ & DPLL; kiểm tra nghiệm duy nhất; thực nghiệm \\
 \end{longtable}
 }
-\addtocounter{table}{-1}
 
 \subsection{Mức độ hoàn thành}
 
 {\renewcommand{\arraystretch}{1.25}
-\begin{longtable}{|l|r|}
+\begin{table}[H]
+\centering
+\caption{Mức độ hoàn thành của từng thành viên.}\label{tab:hoanthanh}
+\begin{tabular}{|l|r|}
 \hline
 \textbf{Thành viên} & \textbf{Mức độ hoàn thành} \\ \hline
-\endhead
-\hline
-\endlastfoot
 Phan Chí Cao & 100\% \\ \hline
 Trần Văn Đức & 100\% \\ \hline
 Võ Phùng Nhật Long & 100\% \\ \hline
 Lâm Duy Minh & 100\% \\ \hline
 Hoàng Trọng Nghĩa & 100\% \\
-\end{longtable}
-}
-\addtocounter{table}{-1}
-
-Bảng dưới đây đối chiếu từng yêu cầu của đề với mức độ đáp ứng và phần trình bày tương ứng trong báo cáo.
-
-{\renewcommand{\arraystretch}{1.25}
-\begin{longtable}{|>{\raggedright\arraybackslash}p{0.36\linewidth}|>{\raggedright\arraybackslash}p{0.18\linewidth}|>{\raggedright\arraybackslash}p{0.36\linewidth}|}
 \hline
-\textbf{Yêu cầu} & \textbf{Mức độ} & \textbf{Trình bày tại} \\ \hline
+\end{tabular}
+\end{table}
+}
+
+Mức độ hoàn thành được cả nhóm thống nhất dựa trên việc mỗi thành viên hoàn tất các hạng mục được giao ở Bảng~\ref{tab:phancong}. Bảng~\ref{tab:dapung} đối chiếu từng yêu cầu của đề với mức độ đáp ứng, các ý con đã thực hiện và phần trình bày tương ứng trong báo cáo.
+
+{\small\renewcommand{\arraystretch}{1.25}
+\begin{longtable}{|>{\raggedright\arraybackslash}p{0.19\linewidth}|>{\raggedright\arraybackslash}p{0.12\linewidth}|>{\raggedright\arraybackslash}p{0.41\linewidth}|>{\raggedright\arraybackslash}p{0.15\linewidth}|}
+\caption{Mức độ đáp ứng các yêu cầu của đề.}\label{tab:dapung} \\
+\hline
+\textbf{Yêu cầu} & \textbf{Mức độ} & \textbf{Nội dung đã thực hiện} & \textbf{Trình bày tại} \\ \hline
+\endfirsthead
+\caption[]{Mức độ đáp ứng các yêu cầu của đề (tiếp theo).} \\
+\hline
+\textbf{Yêu cầu} & \textbf{Mức độ} & \textbf{Nội dung đã thực hiện} & \textbf{Trình bày tại} \\ \hline
 \endhead
 \hline
 \endlastfoot
-4.1 Trò chơi và giao diện & Hoàn thành & Mục~\ref{sec:tongquan} \\ \hline
-4.2 Biểu diễn logic và mã hóa CNF & Hoàn thành & Mục~\ref{sec:phatbieu}, \ref{sec:cnf} \\ \hline
-4.3 Bộ giải DPLL & Hoàn thành & Mục~\ref{sec:dpll} \\ \hline
-4.4 Tác tử suy diễn & Hoàn thành & Mục~\ref{sec:entailment}--\ref{sec:uniqueness} \\ \hline
-4.5 Thực nghiệm & Hoàn thành & Mục~\ref{sec:thucnghiem} \\ \hline
-4.6 Báo cáo & Hoàn thành & Toàn văn \\ \hline
-4.7 Video demo & \canviet{Hoàn thành} & Thông tin chung \\
+4.1 Trò chơi và giao diện & Hoàn thành & Lưới, tọa độ, tên, nghề, trạng thái, clue, thẻ úp; gửi verdict; lật thẻ khi chấp nhận; từ chối có phân biệt \texttt{NOT\_PROVABLE} và \texttt{CONTRADICTED}; tô sáng vùng của clue; Load, Restart, Hint, Auto Solve; tách \texttt{GameEngine} và tác tử & Mục~\ref{sec:tongquan} \\ \hline
+4.2 Biểu diễn logic và mã hóa CNF & Hoàn thành & Ánh xạ biến tất định, biến phụ tách riêng; kiểm tra tham số; CNF tự động cho sáu loại clue và hai extension; $KB_t$ chỉ từ thông tin công khai; evaluator độc lập; thống kê biến và clause & Mục~\ref{sec:phatbieu}, \ref{sec:cnf} \\ \hline
+4.3 Bộ giải DPLL & Hoàn thành & Lan truyền đơn vị; phát hiện xung đột; chọn biến tất định; rẽ nhánh đệ quy và quay lui; trả về SAT kèm phép gán hoặc UNSAT; thống kê decisions, propagations, backtracks và thời gian & Mục~\ref{sec:dpll} \\ \hline
+4.4 Tác tử suy diễn & Hoàn thành & Phân loại mọi ô úp bằng phản chứng; chỉ gửi verdict bị ép; nhận clue mới qua \texttt{GameEngine}; dừng ở \texttt{SOLVED}, \texttt{STUCK} hoặc \texttt{INCONSISTENT}; deduction trace; Hint; kiểm tra nghiệm duy nhất & Mục~\ref{sec:entailment}--\ref{sec:uniqueness} \\ \hline
+4.5 Thực nghiệm & Hoàn thành & Chín puzzle $3\times3$, $4\times4$, $5\times5$; số biến, clause, truy vấn SAT, decisions, propagations, backtracks, số bước và thời gian; lượt quá hạn được giữ lại & Mục~\ref{sec:thucnghiem} \\ \hline
+4.6 Báo cáo & Hoàn thành & Các mục theo yêu cầu của đề; phụ lục sử dụng AI & Toàn văn \\ \hline
+4.7 Video demo & \canviet{Hoàn thành} & \canviet{Nội dung video} & Thông tin chung \\
 \end{longtable}
 }
-\addtocounter{table}{-1}

@@ -3,8 +3,8 @@
 Checks performed on each JSON file:
 1. Schema, board bounds, unique and alphabetical row-major character names (``load_puzzle``).
 2. Every clue evaluates to True on the puzzle's ground-truth statuses (``evaluate_clue``).
-3. Complete clue set plus initial face-up statuses has exactly one solution,
-   matching the ground-truth statuses (``check_uniqueness``).
+3. The complete clue set alone (without the initial face-up statuses) has
+   exactly one solution, matching the ground-truth statuses (``check_uniqueness``).
 4. ``LogicAgent`` solves the puzzle completely without guessing from the initial
    face-up cards (``solve_with_trace`` with a separate judge for ``GameEngine``).
 5. Explicit ``CELLS`` regions stay within the recommended maximum size (default 9).
@@ -130,10 +130,10 @@ def check_puzzle(
             f"CELLS region has {max_explicit} cells (limit {max_explicit_cells})"
         )
 
-    # 3. Complete-clue uniqueness check using the shared uniqueness module.
+    # 3. Complete-clue uniqueness check using the shared uniqueness module. The
+    # initial statuses are left out on purpose: the clues alone must fix the solution.
     clues = [(ch.cell, ch.clue) for ch in puzzle.characters]
-    initial_statuses = {cell: puzzle.character(cell).status for cell in puzzle.initial}
-    uniqueness = check_uniqueness(clues, board, initial_statuses)
+    uniqueness = check_uniqueness(clues, board, {})
     solution_matches_truth = False
     if uniqueness.first_solution is not None:
         solution_matches_truth = all(

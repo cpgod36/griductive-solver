@@ -18,7 +18,7 @@ from deduction.core import (
     load_puzzle,
     parse_puzzle,
 )
-from deduction.logic.encoder import validate_clue
+from deduction.logic.encoder import encode_clue, validate_clue
 from deduction.logic.evaluator import evaluate_clue
 
 from .judge import create_default_judge
@@ -64,19 +64,31 @@ def default_puzzle_dirs() -> tuple[Path, ...]:
     return (source_root / "puzzles",)
 
 
+# Total CNF size allowed for one uploaded puzzle. The committed puzzles stay
+# below 2,500 clauses; a larger KB would make every web request slow.
+MAX_PUZZLE_CLAUSES = 20_000
+
+
 def check_puzzle_consistency(puzzle: Puzzle) -> None:
-    """Reject a puzzle whose clues are invalid or false for its own stated statuses.
+    """Reject a puzzle whose clues are invalid, false for its own stated statuses or too large.
 
     Run when a puzzle is loaded, so a bad upload fails at once with a clear
     message instead of mid-game, where the error could hint at a hidden status.
     """
     board = puzzle.board
     solution = {character.cell: character.status for character in puzzle.characters}
+    total_clauses = 0
     for character in puzzle.characters:
         try:
             validate_clue(character.clue, board)
+            total_clauses += encode_clue(character.clue, board).num_clauses
         except CoreError as error:
             raise PuzzleFormatError(f"clue of {character.cell}: {error}") from None
+        if total_clauses > MAX_PUZZLE_CLAUSES:
+            raise PuzzleFormatError(
+                f"puzzle clues need more than {MAX_PUZZLE_CLAUSES} CNF clauses in total; "
+                "use smaller regions"
+            )
         if not evaluate_clue(character.clue, board, solution):
             raise PuzzleFormatError(
                 f"clue of {character.cell} is false for the statuses stated in the puzzle"
