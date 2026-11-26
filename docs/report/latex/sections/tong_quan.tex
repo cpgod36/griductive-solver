@@ -1,0 +1,19 @@
+\section{Tổng quan trò chơi và hệ thống}
+\label{sec:tongquan}
+
+\subsection{Luật chơi}
+
+\canviet{Bàn N×N, mỗi ô một nhân vật có trạng thái ẩn CRIMINAL hoặc INNOCENT và một clue có cấu trúc. Một số thẻ ngửa từ đầu. Mọi clue đã lộ đều đúng, không phụ thuộc trạng thái của người nói. Người chơi chỉ được kết luận khi kết luận đó suy ra được từ thông tin công khai; kết luận đúng làm lật thẻ và lộ clue mới. Tên và nghề nghiệp không mang ý nghĩa logic.}
+
+\subsection{Kiến trúc hệ thống}
+
+\canviet{Ba tầng: \texttt{deduction/core} (bàn, vùng, clue, puzzle, trạng thái công khai, GameEngine, CNF), \texttt{deduction/logic} (encoder, evaluator, DPLL, uniqueness, LogicAgent), \texttt{deduction/web} (Flask và giao diện). Tầng web phụ thuộc core và logic, không có chiều ngược lại. Sơ đồ TikZ các mô-đun và luồng dữ liệu.}
+
+\subsection{Ranh giới thông tin}
+\label{sec:ranhgioi}
+
+\canviet{GameEngine giữ toàn bộ puzzle, lời giải ẩn và clue chưa lộ. LogicAgent chỉ nhận PublicState (clue đã lộ và trạng thái đã chứng minh), nhận clue mới chỉ qua submit\_verdict. Hint và Auto Solve không đọc lời giải ẩn. Phản hồi HTTP và mã nguồn trang không chứa lời giải hay clue chưa lộ. Cơ chế bảo đảm: kiểu PublicState, test kiến trúc trên AST, test API.}
+
+\subsection{Giao diện đồ họa}
+
+\canviet{Ảnh chụp giao diện mới. Đối chiếu với từng yêu cầu của mục 4.1: hiển thị lưới, tọa độ, tên, nghề, trạng thái, clue, thẻ úp; gửi verdict; phân biệt NOT\_PROVABLE và CONTRADICTED; chọn clue để tô sáng vùng; Load, Restart, Hint, Step, Auto Solve; tải puzzle JSON tùy chọn.}

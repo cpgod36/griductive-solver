@@ -1,0 +1,24 @@
+\section{Thuật toán}
+
+\subsection{Bộ giải DPLL}
+\label{sec:dpll}
+
+\canviet{Các bước: chuẩn hóa clause và assumption, lan truyền đơn vị đến điểm cố định, phát hiện xung đột khi có clause rỗng, chọn biến nhỏ nhất còn lại, thử True trước rồi False, đệ quy và quay lui; trả về SAT kèm phép gán đầy đủ hoặc UNSAT. Mã giả. Định nghĩa các bộ đếm decisions, propagations, backtracks, runtime. Không dùng trạng thái toàn cục.}
+
+\subsection{Phân loại hệ quả logic}
+\label{sec:entailment}
+
+\canviet{Hai truy vấn SAT cho mỗi ô úp, với giả định $\neg C_i$ và $C_i$. Bảng bốn nhãn CRIMINAL, INNOCENT, UNKNOWN, INCONSISTENT. Lý do chỉ kết quả UNSAT mới là bằng chứng.}
+
+\subsection{Vòng suy diễn không đoán}
+
+\canviet{Mỗi bước: xây $KB_t$, phân loại mọi ô úp theo thứ tự hàng, chọn ô bị ép đầu tiên, gửi verdict qua GameEngine, nhận clue mới. Dừng khi SOLVED, STUCK, INCONSISTENT hoặc REJECTED. Mã giả. Cấu trúc deduction trace (số bước, clue đang hiệu lực, truy vấn SAT, verdict, clue mới) và một đoạn trace thật.}
+
+\subsection{Chức năng gợi ý}
+
+\canviet{Hint chọn ô bị ép đầu tiên rồi rút gọn tập clue hỗ trợ bằng cách bỏ thử từng clue, giữ nguyên trạng thái các thẻ đã lật. Tính đơn điệu của hệ quả bảo đảm tập thu được tối thiểu theo nghĩa không bỏ thêm được clue nào. Chi phí tối đa $2N^2$ truy vấn SAT. Hint chỉ dùng PublicState.}
+
+\subsection{Kiểm tra nghiệm duy nhất}
+\label{sec:uniqueness}
+
+\canviet{Kiểm tra ngoại tuyến trên toàn bộ clue cộng trạng thái các thẻ ngửa ban đầu. Gọi DPLL tối đa hai lần với blocking clause chỉ trên biến chính. Lý do không chặn trên biến phụ. Nghiệm duy nhất chưa đủ để chơi được từ đầu, nên mọi puzzle còn được kiểm tra bằng một lượt giải không đoán.}

@@ -1,0 +1,159 @@
+% Thêm 11pt hoặc 12pt vào tùy chọn nếu môn học yêu cầu cỡ chữ lớn hơn, ví dụ [a4paper,12pt]
+\documentclass[a4paper]{article}
+\usepackage{vntex}
+\usepackage{a4wide}
+\usepackage{graphicx}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{multirow}
+\usepackage[framemethod=tikz]{mdframed}
+\usepackage{geometry}
+\usepackage{setspace}
+\usepackage{fancyhdr}
+\usepackage{float}
+\usepackage{longtable}
+\usepackage{makecell}
+\usepackage{tocloft}
+\usepackage{tikz}
+\usetikzlibrary{calc,positioning,arrows.meta}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{fvextra}
+\usepackage{newunicodechar}
+\usepackage{caption}
+\usepackage{etoolbox}
+\usepackage[colorlinks=true, urlcolor=blue, linkcolor=black, citecolor=black, unicode=true]{hyperref}
+\usepackage{xurl}
+
+% ======================================================================
+% THÔNG TIN BÁO CÁO: chỉ cần sửa ở đây (dùng cho trang bìa, footer, thông tin PDF)
+% Ký tự đặc biệt phải có dấu \ phía trước, ví dụ lớp 24_22 viết là 24\_22
+% Dòng nào để trống {} thì trang bìa tự ẩn dòng đó.
+% ======================================================================
+\newcommand{\LoaiBaoCao}{BÁO CÁO ĐỒ ÁN 2}
+\newcommand{\TenMon}{Cơ sở trí tuệ nhân tạo}  % Viết thường, bìa tự in hoa
+\newcommand{\TenDeTai}{GRIDUCTIVE SOLVER}
+\newcommand{\MoTaDeTai}{SUY DIỄN KHÔNG ĐOÁN BẰNG\\ LOGIC MỆNH ĐỀ, MÃ HÓA CNF VÀ DPLL}
+\newcommand{\GVHuongDan}{Bùi Tiến Lên}
+\newcommand{\GVThucHanh}{Nguyễn Thanh Tình}
+\newcommand{\TenLop}{24\_22}
+\newcommand{\TenNhom}{Nhóm 14}
+\newcommand{\NhanThanhVien}{Nhóm thực hiện}
+% Mỗi thành viên một dòng, kết thúc bằng \\
+\newcommand{\DanhSachThanhVien}{%
+  1. Phan Chí Cao -- 24120026 \\
+  2. Trần Văn Đức -- 24120042 \\
+  3. Võ Phùng Nhật Long -- 24120088 \\
+  4. Lâm Duy Minh -- 24120091 \\
+  5. Hoàng Trọng Nghĩa -- 24120103 \\
+}
+\newcommand{\ThoiGian}{Thành phố Hồ Chí Minh, 11/2026}
+% ======================================================================
+
+\hypersetup{pdftitle={\TenDeTai}, pdfsubject={\TenMon}}
+
+% Giãn dòng: 1.25 gọn, 1.5 thoáng (một số môn yêu cầu 1.5)
+\renewcommand{\baselinestretch}{1.25}
+\renewcommand{\figurename}{Hình}
+\renewcommand{\tablename}{Bảng}
+\renewcommand{\contentsname}{Mục lục}
+\setcounter{tocdepth}{2}
+\captionsetup{labelsep=period}
+
+% Đoạn văn: không thụt đầu dòng, cách đoạn 6pt; cho phép giãn chữ nhẹ để tránh tràn lề
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+\setlength{\emergencystretch}{2em}
+
+% Đánh dấu nội dung chưa viết: hiện chữ đỏ trong PDF. Trước khi nộp, tìm \canviet phải không còn kết quả.
+\newcommand{\canviet}[1]{{\color{red!65!black}\itshape [#1]}}
+
+% Sơ đồ (lưu đồ, sơ đồ quy trình) đánh số riêng, không chung với Hình
+\floatstyle{plaintop}
+\newfloat{sodo}{htbp}{los}
+\floatname{sodo}{Sơ đồ}
+
+% Ký tự Unicode ngoài bảng mã tiếng Việt
+\newunicodechar{←}{\ensuremath{\leftarrow}}
+\newunicodechar{→}{\ensuremath{\rightarrow}}
+\newunicodechar{≤}{\ensuremath{\leq}}
+\newunicodechar{≥}{\ensuremath{\geq}}
+\newunicodechar{≠}{\ensuremath{\neq}}
+\newunicodechar{∅}{\ensuremath{\emptyset}}
+\newunicodechar{∈}{\ensuremath{\in}}
+\newunicodechar{∉}{\ensuremath{\notin}}
+\newunicodechar{∞}{\ensuremath{\infty}}
+\newunicodechar{×}{\ensuremath{\times}}
+\newunicodechar{·}{\ensuremath{\cdot}}
+\newunicodechar{−}{\ensuremath{-}}
+\newunicodechar{✓}{\ensuremath{\checkmark}}
+\newunicodechar{₀}{\ensuremath{_0}}
+\newunicodechar{₁}{\ensuremath{_1}}
+\newunicodechar{₂}{\ensuremath{_2}}
+\newunicodechar{²}{\ensuremath{^2}}
+\newunicodechar{…}{\ldots}
+\newunicodechar{—}{---}
+\newunicodechar{–}{--}
+% Ký hiệu logic dùng trong mã giả và bảng
+\newunicodechar{∧}{\ensuremath{\land}}
+\newunicodechar{∨}{\ensuremath{\lor}}
+\newunicodechar{¬}{\ensuremath{\neg}}
+\newunicodechar{⊨}{\ensuremath{\models}}
+\newunicodechar{↔}{\ensuremath{\leftrightarrow}}
+\newunicodechar{⊕}{\ensuremath{\oplus}}
+
+% Mục lục: tiêu đề căn giữa, có header/footer như các trang khác
+\renewcommand{\cfttoctitlefont}{\hfill\Large\bfseries}
+\renewcommand{\cftaftertoctitle}{\hfill}
+\setlength{\cftbeforesecskip}{5pt}
+\tocloftpagestyle{fancy}
+
+% Header và footer
+\setlength{\headheight}{40pt}
+\pagestyle{fancy}
+\fancyhead{}
+% Đáy logo nằm trên đường chuẩn (không chạm đường kẻ header); chữ nâng lên giữa chiều cao logo
+\fancyhead[L]{%
+    \includegraphics[height=8mm]{images/logo.png}%
+    \hspace{5pt}%
+    \raisebox{2.6mm}{\textbf{\ttfamily Trường Đại học Khoa học Tự nhiên, ĐHQG-HCM}}%
+}
+\fancyhead[R]{}
+
+\fancyfoot{}
+\fancyfoot[L]{\scriptsize \ttfamily \TenMon}
+\fancyfoot[R]{\scriptsize \ttfamily Trang {\thepage}}
+\renewcommand{\headrulewidth}{0.3pt}
+\renewcommand{\footrulewidth}{0.3pt}
+
+\begin{document}
+
+% 1. Trang bìa
+\include{sections/title}
+
+\thispagestyle{empty}
+\newpage
+
+% 2. Mục lục (giãn dòng hẹp hơn thân bài để mục lục gọn)
+{\setstretch{1.15}\tableofcontents}
+\newpage
+
+% 3. Nội dung chính, theo thứ tự các mục báo cáo trong đề (mục 4.6)
+\input{sections/thong_tin}     % Link video, mã nguồn, tóm tắt
+\input{sections/phan_cong}     % Lập kế hoạch, phân công, mức độ hoàn thành
+\input{sections/tong_quan}     % Trò chơi, kiến trúc, ranh giới thông tin, giao diện
+\input{sections/phat_bieu}     % Phát biểu bài toán: biến, ngữ nghĩa clue, KB, giao thức lật thẻ
+\input{sections/ma_hoa_cnf}    % Mã hóa CNF và hai extension
+\input{sections/thuat_toan}    % DPLL, phân loại entailment, vòng suy diễn, Hint, nghiệm duy nhất
+\input{sections/thuc_nghiem}   % Bộ puzzle, thực nghiệm, trường hợp lỗi, hạn chế
+\input{sections/ket_luan}
+
+% 4. Phụ lục
+\clearpage
+\appendix
+\input{sections/phu_luc}
+
+% 5. Tài liệu tham khảo
+\input{sections/tailieu}
+
+\end{document}

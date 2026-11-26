@@ -1,0 +1,12 @@
+# Tệp tạm của LaTeX
+*.aux
+*.log
+*.out
+*.toc
+*.los
+*.lof
+*.lot
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+main.pdf

@@ -1,0 +1,30 @@
+\section{Thực nghiệm}
+\label{sec:thucnghiem}
+
+\subsection{Bộ puzzle}
+
+\canviet{Chín puzzle tự thiết kế: bốn 3×3, ba 4×4, hai 5×5. Mức độ phủ các loại clue và hai extension. Quy trình kiểm định: định dạng, mọi clue đúng trên lời giải, nghiệm duy nhất, giải trọn không đoán từ các thẻ ngửa ban đầu.}
+
+\subsection{Môi trường và phương pháp đo}
+
+\canviet{Cấu hình máy, hệ điều hành, phiên bản Python. Mỗi puzzle chạy trong một tiến trình riêng với GameEngine và tác tử mới; số lần lặp, timeout; trung vị và min--max. Định nghĩa các đại lượng đo: số biến, số clause, số truy vấn SAT, decisions, propagations, backtracks, số bước, thời gian.}
+
+\subsection{Kết quả}
+
+\canviet{Bảng bộ đếm cho chín puzzle; bảng thời gian (trung vị và min--max).}
+
+\subsection{Biểu đồ}
+
+\canviet{Thời gian theo puzzle; các bộ đếm tìm kiếm; kích thước CNF.}
+
+\subsection{Nhận xét}
+
+\canviet{Tổng số truy vấn SAT bằng $d(d+1)$ với $d$ ô úp ban đầu. Ba puzzle 3×3 đầu giải được chỉ bằng lan truyền đơn vị; các puzzle có extension cần rẽ nhánh. Số decisions không đủ giải thích thời gian; ảnh hưởng của số clause.}
+
+\subsection{Trường hợp lỗi}
+
+\canviet{Lượt chạy với timeout nhỏ: các puzzle quá giờ vẫn được giữ trong kết quả, số liệu là cận dưới tại điểm kiểm tra cuối. Các trạng thái STUCK, INCONSISTENT, REJECTED được kiểm chứng bằng kiểm thử tự động trên dữ liệu dựng riêng.}
+
+\subsection{Hạn chế}
+
+\canviet{Mã hóa đếm tổ hợp tăng nhanh theo kích thước vùng; DPLL thuần không có học mệnh đề hay watched literals; phân loại mọi ô ở mỗi bước làm số truy vấn SAT tăng theo bậc bốn của cạnh bàn; kết quả trên chín puzzle không khái quát cho mọi đầu vào.}

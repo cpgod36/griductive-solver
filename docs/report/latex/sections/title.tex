@@ -1,0 +1,74 @@
+% Trang bìa: không cần sửa tệp này, mọi thông tin khai báo ở đầu main.tex
+\begin{titlepage}
+% --- BẮT ĐẦU VẼ KHUNG TRANG TRÍ ---
+\begin{tikzpicture}[remember picture, overlay]
+    % 1. Định nghĩa các điểm góc của khung
+    \coordinate (TopLeft) at ($(current page.north west) + (2cm,-2cm)$);
+    \coordinate (BottomRight) at ($(current page.south east) + (-1.5cm,2cm)$);
+    \coordinate (TopRight) at (TopLeft -| BottomRight);
+    \coordinate (BottomLeft) at (TopLeft |- BottomRight);
+
+    % 2. Vẽ khung chính (Nét đôi đậm)
+    \draw[line width=2pt, double distance=2pt, color=blue!50!black] (TopLeft) rectangle (BottomRight);
+
+    % 3. Vẽ khung phụ bên trong (Nét đơn mảnh, cách khung chính 3pt)
+    \draw[line width=0.5pt, color=blue!50!black]
+        ($(TopLeft)+(3pt,-3pt)$) rectangle ($(BottomRight)+(-3pt,3pt)$);
+
+    % 4. Vẽ họa tiết trang trí ở 4 góc (Hình thoi)
+    \foreach \corner in {TopLeft, TopRight, BottomLeft, BottomRight}
+        \node[fill=blue!50!black, inner sep=0pt, minimum size=8pt, rotate=45] at (\corner) {};
+
+    % Chấm trắng nhỏ giữa hình thoi
+    \foreach \corner in {TopLeft, TopRight, BottomLeft, BottomRight}
+        \node[fill=white, inner sep=0pt, minimum size=2pt, rotate=45] at (\corner) {};
+\end{tikzpicture}
+% --- KẾT THÚC VẼ KHUNG ---
+\begin{center}
+    % --- PHẦN 1: TÊN TRƯỜNG & LOGO ---
+    \vspace*{-2.5cm}
+
+    \textbf{\large ĐẠI HỌC QUỐC GIA THÀNH PHỐ HỒ CHÍ MINH}\\
+    \textbf{\large TRƯỜNG ĐẠI HỌC KHOA HỌC TỰ NHIÊN}\\
+    \textbf{\large KHOA CÔNG NGHỆ THÔNG TIN}\\
+
+    \vspace{0.6cm}
+    \includegraphics[width=5cm]{images/logo.png}
+    \vspace{0.6cm}
+
+    % --- PHẦN 2: TÊN ĐỀ TÀI ---
+    \begin{tabular}{c}
+        \multicolumn{1}{c}{\textbf{{\Large \LoaiBaoCao}}}\\
+        \multicolumn{1}{c}{\textbf{{\LARGE \MakeUppercase{\TenMon}}}}\\
+        ~~\\
+        \hline
+        \\
+        \multicolumn{1}{c}{\textbf{{\Large Đề tài:}}}\\
+        \vspace{0.2cm}
+        \parbox{14cm}{\centering \textbf{{\LARGE \TenDeTai}}%
+            \ifdefempty{\MoTaDeTai}{}{\\[4pt]\textbf{{\Large \MoTaDeTai}}}}\\
+        \\
+        \hline
+    \end{tabular}
+
+    \vspace{1cm}
+
+    % --- PHẦN 3: THÔNG TIN (Lệch phải); dòng có giá trị trống tự ẩn ---
+    \begin{flushright}
+        \begin{tabular}{r l}
+            \ifdefempty{\GVHuongDan}{}{\textbf{Giảng viên hướng dẫn:} & \textbf{\GVHuongDan} \\}
+            \ifdefempty{\GVThucHanh}{}{\textbf{Giảng viên thực hành:} & \textbf{\GVThucHanh} \\}
+            \ifdefempty{\TenLop}{}{\textbf{Lớp:} & \textbf{\TenLop} \\}
+            \ifdefempty{\TenNhom}{}{\textbf{Nhóm:} & \textbf{\TenNhom} \\}
+            \textbf{\NhanThanhVien:} & \begin{tabular}[t]{@{}l@{}}\DanhSachThanhVien\end{tabular} \\
+        \end{tabular}
+    \end{flushright}
+
+    \vfill
+    % --- PHẦN 4: NGÀY THÁNG ---
+    {\footnotesize \ThoiGian}
+
+    \vspace{-2cm}
+
+\end{center}
+\end{titlepage}
