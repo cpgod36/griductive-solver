@@ -3,24 +3,127 @@
 
 \subsection{Bàn chơi, ô và vùng}
 
-\canviet{Ký hiệu ô (cột chữ, hàng số), thứ tự hàng trước. Bốn loại vùng bắt buộc: hàng, cột, hàng xóm (tám hướng, không gồm chính ô), danh sách ô tường minh. Điều kiện hợp lệ của vùng.}
+Một puzzle là lưới $N\times N$ với $N\in\{3,4,5\}$. Ô được ký hiệu bằng chữ cột và số hàng: \texttt{C2} là ô ở cột C, hàng 2; cột đánh chữ từ trái sang phải, hàng đánh số từ trên xuống. Mọi danh sách ô trong hệ thống được sắp theo \emph{thứ tự hàng trước} (row-major): \texttt{A1, B1, C1, A2, \ldots}. Thứ tự này được dùng thống nhất cho việc đánh số biến, duyệt ô của tác tử và chọn verdict, nhờ đó mọi lần chạy đều tất định.
+
+Mỗi ô chứa đúng một nhân vật, gồm tên, nghề nghiệp, trạng thái ẩn (\texttt{CRIMINAL} hoặc \texttt{INNOCENT}) và một clue có cấu trúc. Tên và nghề nghiệp không mang ý nghĩa logic. Clue tham chiếu tới các ô qua bốn loại \emph{vùng}:
+
+\begin{itemize}
+\item \textbf{Hàng} \texttt{ROW} $r$: mọi ô có số hàng $r$.
+\item \textbf{Cột} \texttt{COLUMN} $c$: mọi ô có chữ cột $c$.
+\item \textbf{Hàng xóm} \texttt{NEIGHBORS} của ô $x$: các ô kề $x$ theo cạnh hoặc theo góc, không gồm chính $x$. Ô ở giữa có 8 hàng xóm, ô ở biên có 5 và ô ở góc có 3.
+\item \textbf{Danh sách tường minh} \texttt{CELLS}: một danh sách khác rỗng gồm các ô phân biệt.
+\end{itemize}
+
+Một vùng hợp lệ khi mọi ô nó tham chiếu nằm trên bàn. Mỗi vùng được giải thành một tập ô $R$ theo thứ tự hàng trước; ký hiệu $|R|$ là số ô của vùng.
 
 \subsection{Biến mệnh đề}
 
-\canviet{Mỗi ô một biến chính $C_i$; $C_i$ đúng nghĩa là CRIMINAL. Ánh xạ tất định theo thứ tự hàng: $v(r,c)=(r-1)N+c$. Biến phụ đánh số từ $N^2+1$, tách biệt khỏi biến chính.}
+Mỗi ô $i$ ứng với một \emph{biến chính} $C_i$, với quy ước $C_i=\text{True}$ nghĩa là nhân vật tại ô $i$ là \texttt{CRIMINAL} và $C_i=\text{False}$ nghĩa là \texttt{INNOCENT}. Bàn $N\times N$ có đúng $N^2$ biến chính. Ánh xạ từ ô sang chỉ số biến là tất định và chỉ phụ thuộc vị trí ô:
+\[
+v(\text{ô ở hàng } r,\ \text{cột thứ } c) = (r-1)N + c, \qquad 1\le r,c\le N .
+\]
+Chẳng hạn trên bàn $3\times3$, \texttt{A1}, \texttt{B1}, \texttt{C1} ứng với $C_1,C_2,C_3$ và \texttt{C3} ứng với $C_9$.
+
+Một số clue cần \emph{biến phụ} khi chuyển sang CNF (Mục~\ref{sec:cnf}). Biến phụ được đánh số từ $N^2+1$ trở đi, nên không bao giờ trùng với biến chính. Lời giải của puzzle chỉ được xác định trên các biến chính.
 
 \subsection{Ngữ nghĩa các loại clue}
 
-\canviet{Bảng: tên clue, tham số, ngữ nghĩa dưới dạng công thức trên các biến chính. Sáu loại bắt buộc: FACT, SAME, DIFFERENT, AT\_LEAST, AT\_MOST, EXACTLY. Hai extension: PARITY (số criminal trong vùng chẵn hoặc lẻ), COMPARE (so sánh số criminal giữa hai vùng). Định dạng JSON của một clue.}
+Bảng~\ref{tab:clue} liệt kê tám loại clue mà hệ thống hỗ trợ cùng ngữ nghĩa của chúng trên các biến chính, trong đó $\#R=\sum_{i\in R} C_i$ là số criminal trong vùng $R$ (True tính là 1, False tính là 0). Sáu loại đầu là các loại bắt buộc của đề. Hai loại cuối là hai extension, chọn từ danh sách gợi ý của đề: ràng buộc chẵn lẻ và phép so sánh số criminal giữa hai vùng.
+
+{\renewcommand{\arraystretch}{1.3}
+\begin{longtable}{|>{\raggedright\arraybackslash}p{0.17\linewidth}|>{\raggedright\arraybackslash}p{0.31\linewidth}|>{\raggedright\arraybackslash}p{0.42\linewidth}|}
+\caption{Các loại clue và ngữ nghĩa.}\label{tab:clue} \\
+\hline
+\textbf{Loại} & \textbf{Tham số} & \textbf{Ngữ nghĩa} \\ \hline
+\endhead
+\hline
+\endlastfoot
+\texttt{FACT} & ô $a$, trạng thái $s$ & $C_a$ nếu $s$ là \texttt{CRIMINAL}, $\neg C_a$ nếu $s$ là \texttt{INNOCENT} \\ \hline
+\texttt{SAME} & hai ô phân biệt $a$, $b$ & $C_a\leftrightarrow C_b$ \\ \hline
+\texttt{DIFFERENT} & hai ô phân biệt $a$, $b$ & $C_a\oplus C_b$ \\ \hline
+\texttt{EXACTLY} & vùng $R$, số $k$, $0\le k\le|R|$ & $\#R=k$ \\ \hline
+\texttt{AT\_LEAST} & vùng $R$, số $k$, $0\le k\le|R|$ & $\#R\ge k$ \\ \hline
+\texttt{AT\_MOST} & vùng $R$, số $k$, $0\le k\le|R|$ & $\#R\le k$ \\ \hline
+\texttt{PARITY} & vùng $R$, \texttt{EVEN} hoặc \texttt{ODD} & $\#R\equiv 0 \pmod 2$ với \texttt{EVEN}, $\#R\equiv 1 \pmod 2$ với \texttt{ODD} \\ \hline
+\texttt{COMPARE} & hai vùng $L$, $R$ (được phép giao nhau), quan hệ \texttt{MORE}, \texttt{FEWER} hoặc \texttt{EQUAL} & $\#L>\#R$, $\#L<\#R$ hoặc $\#L=\#R$ \\
+\end{longtable}
+}
+
+Mỗi ô có đúng một clue, nên clue được định danh bằng ô chủ của nó; định danh này được dùng làm ``mã clue'' trong deduction trace. Puzzle được lưu dưới dạng JSON, mỗi clue là một đối tượng có trường \texttt{type} và các tham số ở Bảng~\ref{tab:clue}, ví dụ:
+\begin{Verbatim}[fontsize=\footnotesize, frame=single]
+{"type": "EXACTLY", "k": 1, "region": {"type": "ROW", "row": 1}}
+{"type": "COMPARE", "left": {"type": "ROW", "row": 1}, "relation": "MORE",
+ "right": {"type": "ROW", "row": 2}}
+\end{Verbatim}
+
+Mọi clue đã lộ đều đúng, bất kể chủ của clue là criminal hay innocent. Vì vậy ngữ nghĩa của một clue không phụ thuộc trạng thái ô chủ, và bài toán không phải dạng ``người nói thật, kẻ nói dối''.
 
 \subsection{Cơ sở tri thức công khai}
 
-\canviet{Định nghĩa $KB_t$ = hội CNF của các clue đã lộ và unit clause của các trạng thái đã biết (thẻ ngửa ban đầu và verdict đã chấp nhận). Trạng thái ẩn và clue chưa lộ không bao giờ thuộc $KB_t$.}
+Gọi $V_t$ là tập thẻ đang ngửa tại bước $t$, gồm các thẻ ngửa từ đầu và các thẻ được lật sau mỗi verdict được chấp nhận. Mỗi thẻ ngửa $q\in V_t$ cho biết hai thông tin công khai: trạng thái của ô $q$ và clue của ô $q$. Cơ sở tri thức tại bước $t$ là
+\[
+KB_t \;=\; \bigwedge_{q\in V_t} \mathrm{CNF}(\mathrm{clue}(q)) \;\land\; \bigwedge_{q\in V_t} \ell(q),
+\qquad
+\ell(q)=\begin{cases} C_q & \text{nếu } q \text{ là \texttt{CRIMINAL}},\\ \neg C_q & \text{nếu } q \text{ là \texttt{INNOCENT}}.\end{cases}
+\]
+Vì một thẻ chỉ được lật đúng lúc verdict của nó được chấp nhận, tập $V_t$ đồng thời là tập clue đã lộ và tập verdict đã chứng minh, đúng với định nghĩa $KB_t$ của đề. Trạng thái của các thẻ úp và clue chưa lộ không bao giờ xuất hiện trong $KB_t$.
+
+Với một ô úp $i$, ta nói $C_i$ bị \emph{ép} (forced) là \texttt{CRIMINAL} khi $KB_t\models C_i$ và là \texttt{INNOCENT} khi $KB_t\models\neg C_i$. Mục~\ref{sec:entailment} trình bày cách kiểm tra hai quan hệ này bằng bộ giải SAT.
 
 \subsection{Giao thức lật thẻ}
 
-\canviet{Các bước của một lượt: chọn ô úp, gửi verdict, kiểm tra hệ quả trên $KB_t$. Kết quả ACCEPTED (lật thẻ, thêm trạng thái và clue vào $KB_{t+1}$), NOT\_PROVABLE, CONTRADICTED; verdict bị từ chối không làm thay đổi trạng thái. Các trạng thái kết thúc: SOLVED, STUCK, INCONSISTENT.}
+Một lượt chơi gồm các bước sau.
+
+\begin{enumerate}
+\item Người chơi (hoặc tác tử) chọn một ô úp $i$ và gửi verdict \texttt{CRIMINAL} hoặc \texttt{INNOCENT} tới \texttt{GameEngine}.
+\item \texttt{GameEngine} phân loại ô $i$ trên trạng thái công khai hiện tại, tức trên $KB_t$, bằng cùng thủ tục phân loại của tác tử.
+\item Kết quả được trả về theo Bảng~\ref{tab:outcome}. Chỉ verdict được chứng minh mới làm lật thẻ; khi đó trạng thái và clue của ô $i$ được thêm vào để tạo $KB_{t+1}$.
+\end{enumerate}
+
+{\renewcommand{\arraystretch}{1.3}
+\begin{longtable}{|>{\raggedright\arraybackslash}p{0.38\linewidth}|>{\raggedright\arraybackslash}p{0.2\linewidth}|>{\raggedright\arraybackslash}p{0.32\linewidth}|}
+\caption{Kết quả của một verdict.}\label{tab:outcome} \\
+\hline
+\textbf{Tình huống trên $KB_t$} & \textbf{Kết quả} & \textbf{Tác động} \\ \hline
+\endhead
+\hline
+\endlastfoot
+Verdict đã gửi bị ép & \texttt{ACCEPTED} & Lật thẻ, lộ clue mới \\ \hline
+Không trạng thái nào bị ép & \texttt{NOT\_PROVABLE} & Không thay đổi \\ \hline
+Trạng thái ngược lại bị ép & \texttt{CONTRADICTED} & Không thay đổi \\ \hline
+$KB_t$ không thỏa được & \texttt{INCONSISTENT} & Không thay đổi \\ \hline
+Ô đã ngửa từ trước & \texttt{ALREADY\_RESOLVED} & Không thay đổi \\
+\end{longtable}
+}
+
+Một verdict bị từ chối không làm thay đổi trạng thái ván chơi và không để lộ thông tin ẩn nào. Với puzzle hợp lệ, mọi clue đều đúng trên lời giải ẩn, nên lời giải ẩn là một mô hình của $KB_t$; do đó một verdict được chứng minh luôn trùng với lời giải. Nếu điều này không đúng, dữ liệu puzzle tự mâu thuẫn và \texttt{GameEngine} báo lỗi toàn vẹn thay vì lật thẻ.
+
+Quá trình suy diễn kết thúc ở một trong ba trạng thái: \texttt{SOLVED} khi mọi thẻ đã ngửa; \texttt{STUCK} khi còn thẻ úp nhưng không ô nào bị ép, nên mọi verdict tiếp theo đều là đoán; và \texttt{INCONSISTENT} khi $KB_t$ không thỏa được.
 
 \subsection{Ví dụ hệ quả logic trên hai biến}
+\label{sec:vidu2bien}
 
-\canviet{Ví dụ của đề: $KB=(C_A\lor C_B)\land(\neg C_A\lor C_B)$. Bảng chân trị bốn phép gán; $KB\land\neg C_B$ UNSAT nên $B$ là CRIMINAL; $A$ là UNKNOWN. Một mô hình thỏa mãn không phải là bằng chứng cho verdict.}
+Xét ví dụ của đề với hai nhân vật $A$, $B$ và
+\[
+KB = (C_A\lor C_B)\land(\neg C_A\lor C_B).
+\]
+Bảng~\ref{tab:chantri} liệt kê bốn phép gán.
+
+{\renewcommand{\arraystretch}{1.25}
+\begin{longtable}{|c|c|c|c|c|}
+\caption{Bảng chân trị của ví dụ hai biến.}\label{tab:chantri} \\
+\hline
+$C_A$ & $C_B$ & $C_A\lor C_B$ & $\neg C_A\lor C_B$ & $KB$ \\ \hline
+\endhead
+\hline
+\endlastfoot
+False & False & False & True & False \\ \hline
+False & True & True & True & True \\ \hline
+True & False & True & False & False \\ \hline
+True & True & True & True & True \\
+\end{longtable}
+}
+
+Mọi mô hình của $KB$ đều có $C_B=\text{True}$, nên $KB\land\neg C_B$ không thỏa được và $KB\models C_B$: nhân vật $B$ chắc chắn là criminal. Ngược lại, $KB\land C_A$ thỏa được (dòng cuối) và $KB\land\neg C_A$ cũng thỏa được (dòng thứ hai), nên trạng thái của $A$ là \texttt{UNKNOWN}.
+
+Ví dụ này cho thấy một mô hình thỏa mãn không phải là bằng chứng cho verdict. Nếu bộ giải trả về mô hình $\{C_A=\text{True}, C_B=\text{True}\}$ và ta kết luận $A$ là criminal, kết luận đó là một phép đoán, vì tồn tại mô hình khác với $C_A=\text{False}$. Hệ thống chỉ chấp nhận verdict khi phép phản chứng tương ứng trả về UNSAT.

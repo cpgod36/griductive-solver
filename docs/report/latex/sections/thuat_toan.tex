@@ -3,22 +3,153 @@
 \subsection{Bộ giải DPLL}
 \label{sec:dpll}
 
-\canviet{Các bước: chuẩn hóa clause và assumption, lan truyền đơn vị đến điểm cố định, phát hiện xung đột khi có clause rỗng, chọn biến nhỏ nhất còn lại, thử True trước rồi False, đệ quy và quay lui; trả về SAT kèm phép gán đầy đủ hoặc UNSAT. Mã giả. Định nghĩa các bộ đếm decisions, propagations, backtracks, runtime. Không dùng trạng thái toàn cục.}
+Bộ giải \texttt{DpllSolver} (\texttt{deduction/logic/dpll.py}) cài đặt thủ tục Davis--Putnam--Logemann--Loveland~\cite{dp1960,dll1962}. Nó nhận một CNF và một danh sách \emph{giả định} (assumption), là các literal được thêm tạm thời dưới dạng unit clause; CNF đầu vào không bị sửa. Bộ giải chỉ làm việc trên các số nguyên của CNF và không biết gì về puzzle, thẻ hay lời giải ẩn.
+
+\begin{enumerate}
+\item \textbf{Chuẩn hóa.} Kiểm tra mỗi giả định là literal khác $0$ nằm trong miền biến. Trong mỗi clause, bỏ literal lặp; bỏ hẳn clause chứa cả một literal và phủ định của nó, vì clause đó luôn đúng. Thêm các giả định thành unit clause.
+\item \textbf{Lan truyền đơn vị.} Lặp đến điểm cố định: bỏ các clause đã đúng, xóa các literal đã sai khỏi các clause còn lại, rồi gán biến theo một unit clause bất kỳ còn lại.
+\item \textbf{Phát hiện xung đột.} Nếu có clause trở thành rỗng, nhánh hiện tại mâu thuẫn và bị đóng.
+\item \textbf{Kết thúc SAT.} Nếu không còn clause nào, trả về SAT cùng phép gán đầy đủ; các biến chưa được gán được điền giá trị False.
+\item \textbf{Rẽ nhánh tất định.} Chọn biến có chỉ số nhỏ nhất trong các clause còn lại, thử True trước rồi False. Mỗi nhánh làm việc trên bản sao của bảng gán, nên quay lui không cần hoàn tác.
+\item \textbf{Kết thúc UNSAT.} Nếu cả hai nhánh đều thất bại, trả về UNSAT.
+\end{enumerate}
+
+\begin{Verbatim}[breaklines=true, fontsize=\footnotesize, frame=single]
+SEARCH(clauses, assignment, decision):
+    NẾU decision khác rỗng: gán decision vào assignment; decisions += 1
+    remaining <- UNIT-PROPAGATE(clauses, assignment)      // cập nhật propagations
+    NẾU có xung đột:
+        NẾU decision khác rỗng: backtracks += 1
+        TRẢ VỀ UNSAT
+    NẾU remaining rỗng: TRẢ VỀ assignment
+    v <- biến có chỉ số nhỏ nhất trong remaining
+    VỚI MỖI literal TRONG [v, -v]:
+        result <- SEARCH(remaining, bản sao của assignment, literal)
+        NẾU result là SAT: TRẢ VỀ result
+    TRẢ VỀ UNSAT
+\end{Verbatim}
+
+Mỗi lần gọi \texttt{solve} trả về một bộ thống kê riêng, được định nghĩa như sau và dùng thống nhất trong toàn hệ thống:
+
+{\renewcommand{\arraystretch}{1.25}
+\begin{longtable}{|>{\raggedright\arraybackslash}p{0.22\linewidth}|>{\raggedright\arraybackslash}p{0.68\linewidth}|}
+\caption{Định nghĩa các bộ đếm của DPLL.}\label{tab:stats} \\
+\hline
+\textbf{Đại lượng} & \textbf{Định nghĩa} \\ \hline
+\endhead
+\hline
+\endlastfoot
+\texttt{decisions} & Số phép gán do rẽ nhánh; thử cả hai giá trị của một biến tính là hai \\ \hline
+\texttt{propagations} & Số phép gán mới bị ép bởi unit clause, kể cả giả định; không tính unit clause đã thỏa và bước điền các biến không dùng tới \\ \hline
+\texttt{backtracks} & Số nhánh rẽ bị đóng vì lan truyền gặp xung đột; xung đột ở gốc tính là $0$ vì không có phép rẽ nhánh nào bị hủy \\ \hline
+\texttt{runtime} & Thời gian thực của cả lần gọi, đo bằng \texttt{perf\_counter} \\
+\end{longtable}
+}
+
+Bộ thống kê cộng được với nhau, nên tác tử và chương trình thực nghiệm tổng hợp trực tiếp từ các lần gọi bộ giải thay vì tự đo lại. Bộ giải không dùng trạng thái toàn cục: các bộ đếm là biến cục bộ của từng lần \texttt{solve}.
 
 \subsection{Phân loại hệ quả logic}
 \label{sec:entailment}
 
-\canviet{Hai truy vấn SAT cho mỗi ô úp, với giả định $\neg C_i$ và $C_i$. Bảng bốn nhãn CRIMINAL, INNOCENT, UNKNOWN, INCONSISTENT. Lý do chỉ kết quả UNSAT mới là bằng chứng.}
+Hệ quả logic được kiểm tra bằng phản chứng: $KB_t\models C_i$ khi và chỉ khi không có mô hình nào của $KB_t$ gán $C_i$ sai, tức $KB_t\land\neg C_i$ là UNSAT. Tương tự, $KB_t\models\neg C_i$ khi và chỉ khi $KB_t\land C_i$ là UNSAT. Hàm \texttt{LogicAgent.classify\_cnf} vì vậy gọi bộ giải đúng hai lần cho mỗi ô úp $i$, với giả định $\neg C_i$ và $C_i$, rồi gán nhãn theo Bảng~\ref{tab:classify}.
+
+{\renewcommand{\arraystretch}{1.25}
+\begin{longtable}{|c|c|>{\raggedright\arraybackslash}p{0.2\linewidth}|>{\raggedright\arraybackslash}p{0.36\linewidth}|}
+\caption{Bốn nhãn phân loại.}\label{tab:classify} \\
+\hline
+$KB_t\land\neg C_i$ & $KB_t\land C_i$ & \textbf{Nhãn} & \textbf{Ý nghĩa} \\ \hline
+\endhead
+\hline
+\endlastfoot
+UNSAT & SAT & \texttt{CRIMINAL} & $KB_t\models C_i$ \\ \hline
+SAT & UNSAT & \texttt{INNOCENT} & $KB_t\models\neg C_i$ \\ \hline
+SAT & SAT & \texttt{UNKNOWN} & Cả hai trạng thái đều nhất quán với $KB_t$ \\ \hline
+UNSAT & UNSAT & \texttt{INCONSISTENT} & $KB_t$ không có mô hình nào \\
+\end{longtable}
+}
+
+Chỉ kết quả UNSAT mới là bằng chứng. Một kết quả SAT chỉ cho biết tồn tại một mô hình, và như ví dụ ở Mục~\ref{sec:vidu2bien} cho thấy, giá trị của một biến trong mô hình đó có thể không bị ép. Cùng thủ tục phân loại này được \texttt{GameEngine} dùng để chấp nhận hay từ chối verdict của người chơi, nên người chơi và tác tử được đánh giá theo cùng một tiêu chuẩn.
 
 \subsection{Vòng suy diễn không đoán}
+\label{sec:loop}
 
-\canviet{Mỗi bước: xây $KB_t$, phân loại mọi ô úp theo thứ tự hàng, chọn ô bị ép đầu tiên, gửi verdict qua GameEngine, nhận clue mới. Dừng khi SOLVED, STUCK, INCONSISTENT hoặc REJECTED. Mã giả. Cấu trúc deduction trace (số bước, clue đang hiệu lực, truy vấn SAT, verdict, clue mới) và một đoạn trace thật.}
+Tác tử \texttt{LogicAgent} (\texttt{deduction/logic/agent.py}) chỉ đọc trạng thái công khai. Mỗi bước của vòng suy diễn gồm:
+
+\begin{enumerate}
+\item Lấy trạng thái công khai từ \texttt{GameEngine}; nếu mọi thẻ đã ngửa thì kết thúc với \texttt{SOLVED}.
+\item Xây $KB_t$ từ trạng thái công khai.
+\item Phân loại \emph{mọi} ô úp theo thứ tự hàng trước, mỗi ô hai truy vấn SAT. Nếu một ô nhận nhãn \texttt{INCONSISTENT} thì $KB_t$ không thỏa được, mọi ô khác cũng vậy, nên tác tử dừng ngay với \texttt{INCONSISTENT}.
+\item Nếu không ô nào bị ép, tác tử dừng với \texttt{STUCK}; nó không bao giờ đoán.
+\item Ngược lại, chọn ô bị ép \emph{đầu tiên} theo thứ tự hàng trước và gửi verdict qua phương thức \texttt{submit\_verdict} của \texttt{GameEngine}. Verdict được chấp nhận làm lật thẻ; clue mới chỉ đến với tác tử qua kết quả của lời gọi này. Nếu \texttt{GameEngine} từ chối (chỉ có thể xảy ra khi nó dùng một bộ phân loại khác), tác tử dừng với \texttt{REJECTED} và ghi lại lý do.
+\end{enumerate}
+
+\begin{Verbatim}[breaklines=true, fontsize=\footnotesize, frame=single]
+SOLVE-WITH-TRACE(engine):
+    steps <- []
+    LẶP:
+        state <- engine.public_state()
+        NẾU state.is_solved: TRẢ VỀ trace(steps, SOLVED)
+        KB <- BUILD-KNOWLEDGE-BASE(state)
+        labels <- []
+        VỚI MỖI ô c TRONG state.unresolved (thứ tự hàng trước):
+            label <- CLASSIFY(KB, c)                      // 2 truy vấn SAT
+            NẾU label = INCONSISTENT: TRẢ VỀ trace(steps, INCONSISTENT)
+            thêm (c, label) vào labels
+        forced <- các ô trong labels có nhãn CRIMINAL hoặc INNOCENT
+        NẾU forced rỗng: TRẢ VỀ trace(steps, STUCK)
+        (c, s) <- forced[0]
+        result <- engine.submit_verdict(c, s)
+        NẾU result bị từ chối: TRẢ VỀ trace(steps, REJECTED)
+        thêm bước (clue đang hiệu lực, truy vấn SAT, labels, verdict, clue mới) vào steps
+\end{Verbatim}
+
+\textbf{Deduction trace.} Mỗi bước được ghi thành một bản ghi gồm số thứ tự bước, định danh các clue đang hiệu lực (ô chủ của các thẻ ngửa), mọi truy vấn SAT cùng kết quả và thống kê, nhãn của mọi ô úp, verdict và clue vừa lộ. Bản ghi cuối còn lưu trạng thái kết thúc, và với \texttt{STUCK} hay \texttt{INCONSISTENT} thì lưu cả các truy vấn và nhãn của lần phân loại cuối làm bằng chứng. Trace xuất được dưới dạng văn bản hoặc JSON bằng \texttt{scripts/trace.py}. Hai bước đầu trên puzzle \texttt{puzzle\_3x3\_04} (thẻ ngửa ban đầu là \texttt{A1} và \texttt{C2}):
+
+\begin{Verbatim}[breaklines=true, fontsize=\footnotesize, frame=single]
+Step 1
+  Active clues   : A1, C2
+  Classification : B1=UNKNOWN, C1=UNKNOWN, A2=UNKNOWN, B2=CRIMINAL, A3=UNKNOWN, B3=UNKNOWN, C3=UNKNOWN
+  Forced cells   : B2
+  SAT queries    : 14 (UNSAT, i.e. refuted assumptions: B2=I)
+  Verdict        : B2 is CRIMINAL
+  Revealed clue  : {"type": "COMPARE", "left": {"type": "ROW", "row": 1}, "relation": "MORE", "right": {"type": "ROW", "row": 2}}
+Step 2
+  Active clues   : A1, C2, B2
+  Classification : B1=UNKNOWN, C1=UNKNOWN, A2=INNOCENT, A3=UNKNOWN, B3=UNKNOWN, C3=UNKNOWN
+  Forced cells   : A2
+  SAT queries    : 12 (UNSAT, i.e. refuted assumptions: A2=C)
+  Verdict        : A2 is INNOCENT
+  Revealed clue  : {"type": "EXACTLY", "k": 2, "region": {"type": "COLUMN", "column": "A"}}
+\end{Verbatim}
+
+Có thể kiểm tra lại bước 1 bằng tay. Thẻ \texttt{A1} là criminal với clue \texttt{PARITY EVEN} trên hàng 1, nên $C_{B1}+C_{C1}$ phải lẻ, tức đúng bằng $1$. Thẻ \texttt{C2} có clue \texttt{PARITY EVEN} trên $\{\texttt{B1},\texttt{C1},\texttt{B2}\}$; thay $C_{B1}+C_{C1}=1$ vào thì $C_{B2}$ phải bằng $1$. Vì vậy giả định \texttt{B2} innocent dẫn tới UNSAT, trong khi riêng \texttt{B1} và \texttt{C1} vẫn là \texttt{UNKNOWN}. Ở bước 2, clue mới của \texttt{B2} nói hàng 1 có nhiều criminal hơn hàng 2. Hàng 1 có đúng $2$ criminal nên hàng 2 có nhiều nhất $1$, mà hàng 2 đã có \texttt{B2} criminal, do đó \texttt{A2} bị ép là innocent. Trace đầy đủ của puzzle này nằm ở Phụ lục~\ref{app:trace}.
 
 \subsection{Chức năng gợi ý}
+\label{sec:hint}
 
-\canviet{Hint chọn ô bị ép đầu tiên rồi rút gọn tập clue hỗ trợ bằng cách bỏ thử từng clue, giữ nguyên trạng thái các thẻ đã lật. Tính đơn điệu của hệ quả bảo đảm tập thu được tối thiểu theo nghĩa không bỏ thêm được clue nào. Chi phí tối đa $2N^2$ truy vấn SAT. Hint chỉ dùng PublicState.}
+Hàm \texttt{LogicAgent.hint(state)} chỉ nhận trạng thái công khai và trả về một ô bị ép cùng tập clue đã lộ đủ để chứng minh nó.
+
+\begin{enumerate}
+\item Tìm ô bị ép đầu tiên theo thứ tự hàng trước. Nếu không có (puzzle đã giải xong, bị kẹt hoặc mâu thuẫn), Hint không đưa ra gợi ý và giao diện giải thích lý do.
+\item Bắt đầu với tập mọi clue đã lộ. Lần lượt thử bỏ từng clue: dựng KB chỉ từ các clue còn lại nhưng \emph{giữ nguyên} unit clause trạng thái của mọi thẻ đã ngửa, vì trạng thái là dữ kiện công khai độc lập với clue in trên thẻ. Nếu ô mục tiêu vẫn bị ép cùng nhãn, clue vừa thử là dư thừa và bị bỏ; ngược lại nó được giữ.
+\end{enumerate}
+
+Vì hệ quả logic có tính đơn điệu (nếu một tập clue chứng minh được kết luận thì mọi tập lớn hơn cũng chứng minh được), sau một lượt duyệt mỗi clue còn lại đều cần thiết khi đi cùng các clue còn lại: tập thu được tối thiểu theo nghĩa không bỏ thêm được clue nào. Tập này không nhất thiết có ít phần tử nhất nếu tồn tại nhiều chứng minh độc lập. Với $u$ ô úp và $r$ thẻ ngửa, một lần gọi Hint dùng tối đa $2u$ truy vấn để tìm ô mục tiêu và đúng $2r$ truy vấn để rút gọn, tổng cộng không quá $2N^2$ truy vấn SAT.
 
 \subsection{Kiểm tra nghiệm duy nhất}
 \label{sec:uniqueness}
 
-\canviet{Kiểm tra ngoại tuyến trên toàn bộ clue cộng trạng thái các thẻ ngửa ban đầu. Gọi DPLL tối đa hai lần với blocking clause chỉ trên biến chính. Lý do không chặn trên biến phụ. Nghiệm duy nhất chưa đủ để chơi được từ đầu, nên mọi puzzle còn được kiểm tra bằng một lượt giải không đoán.}
+Hàm \texttt{check\_uniqueness} (\texttt{deduction/logic/uniqueness.py}) là công cụ kiểm tra ngoại tuyến cho bộ puzzle, tách biệt khỏi vòng chơi. Nó nhận danh sách clue (kèm ô chủ), bàn chơi và trạng thái của các thẻ ngửa ban đầu, nhưng không nhận lời giải ẩn. Các clue được mã hóa theo thứ tự hàng trước với dải biến phụ riêng; trạng thái các thẻ ngửa ban đầu được thêm thành unit clause vì người chơi nhìn thấy chúng từ đầu. Gọi công thức thu được là $F$.
+
+\begin{enumerate}
+\item Giải $F$. Nếu UNSAT, puzzle có $0$ nghiệm.
+\item Nếu SAT với mô hình $m$, tạo \emph{blocking clause} chỉ trên các biến chính:
+\[
+B_m=\bigvee_{i=1}^{N^2}\begin{cases}\neg C_i & \text{nếu } m(C_i)=\text{True},\\ C_i & \text{nếu } m(C_i)=\text{False}.\end{cases}
+\]
+\item Giải $F\land B_m$. Nếu UNSAT, lời giải trên biến chính là duy nhất; nếu SAT, puzzle có ít nhất hai nghiệm.
+\end{enumerate}
+
+Blocking clause không chứa biến phụ, vì hai mô hình chỉ khác nhau ở biến phụ vẫn là cùng một lời giải của puzzle; chặn cả biến phụ sẽ đếm trùng lời giải. Thủ tục gọi bộ giải tối đa hai lần.
+
+Nghiệm duy nhất khi biết mọi clue là điều kiện cần nhưng chưa đủ để puzzle chơi được: trong chế độ lật dần, tập clue đã lộ tại một bước có thể chưa ép được ô nào. Vì vậy mọi puzzle trong bộ thực nghiệm còn phải vượt qua một lượt giải trọn không đoán từ các thẻ ngửa ban đầu (Mục~\ref{sec:thucnghiem}).

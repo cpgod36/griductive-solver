@@ -1,34 +1,130 @@
 \section{Mã hóa CNF}
 \label{sec:cnf}
 
+Bộ mã hóa (\texttt{deduction/logic/encoder.py}) chuyển mọi clue đã lộ sang CNF một cách tự động; chương trình không chứa công thức CNF viết tay cho bất kỳ puzzle nào. Mục này trình bày quy ước biểu diễn, dẫn xuất CNF cho từng loại clue và cách kiểm chứng tính đúng đắn của phép mã hóa.
+
 \subsection{Quy ước biểu diễn}
 
-\canviet{CNF là danh sách clause, mỗi clause là danh sách literal kiểu DIMACS ($i$ cho $C_i$, $-i$ cho $\neg C_i$). Phân biệt CNF rỗng (luôn đúng) và clause rỗng (luôn sai). Cấp phát biến phụ theo dải riêng cho từng clue khi ghép KB.}
+Một công thức CNF là hội của các clause, mỗi clause là tuyển của các literal. Literal được biểu diễn theo quy ước DIMACS: số nguyên dương $i$ là $C_i$, số âm $-i$ là $\neg C_i$. Chẳng hạn bộ \texttt{((1, -2), (3,))} biểu diễn $(C_1\lor\neg C_2)\land C_3$. Hai trường hợp biên có nghĩa đối lập: CNF không có clause nào là hội rỗng, luôn đúng; CNF chứa một clause rỗng thì luôn sai.
+
+Mỗi clue được mã hóa độc lập bằng \texttt{encode\_clue}. Khi xây $KB_t$, hàm \texttt{build\_knowledge\_base} truyền một bộ đếm biến phụ dùng chung qua các clue, nên mỗi clue cần biến phụ nhận một dải chỉ số riêng bắt đầu sau dải của clue trước. Nhờ vậy biến phụ của hai clue khác nhau không bao giờ trùng nhau.
 
 \subsection{Clue FACT và clue nhị phân}
 
-\canviet{FACT: một unit clause. Dẫn xuất SAME từ $a\leftrightarrow b$ và DIFFERENT từ $a\oplus b$ qua luật kéo theo và De Morgan; ví dụ output của encoder trên bàn 3×3.}
+\textbf{FACT.} Clue \texttt{FACT}$(a,\texttt{CRIMINAL})$ là unit clause $(C_a)$ và \texttt{FACT}$(a,\texttt{INNOCENT})$ là $(\neg C_a)$.
+
+\textbf{SAME.} Đặt $a=C_a$, $b=C_b$. Hai nhân vật cùng trạng thái khi và chỉ khi $a\leftrightarrow b$. Tách phép tương đương thành hai phép kéo theo rồi thay mỗi phép kéo theo bằng phép tuyển:
+\[
+a\leftrightarrow b \;\equiv\; (a\rightarrow b)\land(b\rightarrow a) \;\equiv\; (\neg a\lor b)\land(a\lor\neg b).
+\]
+Clause thứ nhất loại trường hợp $(a,b)=(1,0)$, clause thứ hai loại $(0,1)$; hai phép gán còn lại là cùng đúng hoặc cùng sai. Với \texttt{SAME(A1, B1)} trên bàn $3\times3$, bộ mã hóa sinh \texttt{((-1, 2), (1, -2))}.
+
+\textbf{DIFFERENT.} Hai nhân vật khác trạng thái khi và chỉ khi $a\oplus b$, tức có ít nhất một biến đúng và không phải cả hai cùng đúng. Áp dụng luật De Morgan cho vế sau:
+\[
+a\oplus b \;\equiv\; (a\lor b)\land\neg(a\land b) \;\equiv\; (a\lor b)\land(\neg a\lor\neg b).
+\]
+Với \texttt{DIFFERENT(A1, B1)}, bộ mã hóa sinh \texttt{((1, 2), (-1, -2))}. Cả hai loại clue nhị phân sinh đúng hai clause và không cần biến phụ.
 
 \subsection{Clue đếm}
+\label{sec:cnf-dem}
 
-\canviet{Mã hóa tổ hợp trực tiếp. AT\_MOST $k$: mọi tập con $k+1$ ô có ít nhất một literal âm, $\binom{n}{k+1}$ clause. AT\_LEAST $k$: mọi tập con $n-k+1$ ô có ít nhất một literal dương, $\binom{n}{n-k+1}$ clause. EXACTLY $k$ là hội của hai phía. Chứng minh đúng đắn và ví dụ EXACTLY 1 trên ba ô.}
+Cho vùng $R$ gồm $n$ ô và đặt $x_i=C_i$ với $i\in R$. Bộ mã hóa dùng phép mã hóa tổ hợp trực tiếp, phù hợp với kích thước vùng nhỏ của trò chơi (đề cho phép cách này).
+
+\textbf{AT\_MOST $k$.} Điều kiện $\sum_{i\in R}x_i\le k$ tương đương với: trong mọi nhóm $k+1$ ô của $R$ có ít nhất một ô innocent. Do đó
+\[
+\textstyle\text{AT\_MOST}(k,R) \;=\; \bigwedge_{S\subseteq R,\ |S|=k+1}\ \bigvee_{i\in S}\neg x_i .
+\]
+Nếu có hơn $k$ biến đúng thì chọn được $k+1$ biến đúng, làm clause ứng với nhóm đó sai. Ngược lại, nếu có không quá $k$ biến đúng thì mọi nhóm $k+1$ ô đều chứa một biến sai, nên mọi clause đều đúng. Số clause là $\binom{n}{k+1}$.
+
+\textbf{AT\_LEAST $k$.} Điều kiện $\sum x_i\ge k$ tương đương với: số ô innocent không vượt quá $n-k$, tức mọi nhóm $n-k+1$ ô có ít nhất một ô criminal:
+\[
+\textstyle\text{AT\_LEAST}(k,R) \;=\; \bigwedge_{S\subseteq R,\ |S|=n-k+1}\ \bigvee_{i\in S}x_i ,
+\]
+với $\binom{n}{n-k+1}$ clause. Lập luận đúng đắn đối xứng với trường hợp AT\_MOST.
+
+\textbf{EXACTLY $k$} là hội $\text{AT\_LEAST}(k,R)\land\text{AT\_MOST}(k,R)$, gồm $\binom{n}{n-k+1}+\binom{n}{k+1}$ clause. Quy ước $\binom{n}{r}=0$ khi $r>n$ cho các biên: AT\_MOST $n$ và AT\_LEAST $0$ luôn đúng và không sinh clause. Cả ba loại clue đếm đều không cần biến phụ.
+
+\textbf{Ví dụ.} Xét \texttt{EXACTLY 1} trên hàng 1 của bàn $3\times3$, $R=\{\texttt{A1},\texttt{B1},\texttt{C1}\}$, đặt $a=C_1$, $b=C_2$, $c=C_3$. Phía AT\_LEAST xét nhóm $3-1+1=3$ ô, sinh $(a\lor b\lor c)$; phía AT\_MOST xét mọi cặp ô, sinh ba clause. Kết quả là
+\[
+(a\lor b\lor c)\land(\neg a\lor\neg b)\land(\neg a\lor\neg c)\land(\neg b\lor\neg c),
+\]
+tức \texttt{((1, 2, 3), (-1, -2), (-1, -3), (-2, -3))}, gồm $\binom33+\binom32=4$ clause. Phép gán $(1,0,0)$ thỏa công thức; $(0,0,0)$ vi phạm clause đầu và $(1,1,0)$ vi phạm clause của cặp $a,b$.
 
 \subsection{Extension 1: PARITY}
+\label{sec:cnf-parity}
 
-\canviet{Chuỗi XOR tiền tố với $n-2$ biến phụ, bốn clause cho mỗi $z\leftrightarrow(u\oplus v)$, ràng buộc cuối cho EVEN hoặc ODD; tổng $4(n-2)+2$ clause. Biến phụ được xác định duy nhất bởi biến chính nên không làm thay đổi tập lời giải trên biến chính. Các trường hợp biên và ví dụ.}
+Tổng $\sum_{i\in R}x_i$ là lẻ khi và chỉ khi $x_1\oplus x_2\oplus\cdots\oplus x_n$ đúng. Bộ mã hóa biểu diễn phép XOR nhiều ngôi bằng một chuỗi XOR tiền tố. Ràng buộc $z\leftrightarrow(u\oplus v)$ có bốn clause:
+\[
+(u\lor v\lor\neg z)\land(\neg u\lor\neg v\lor\neg z)\land(u\lor\neg v\lor z)\land(\neg u\lor v\lor z).
+\]
+Hai clause đầu buộc $z=0$ khi $u=v$; hai clause sau buộc $z=1$ khi $u\ne v$. Vì vậy đây là tương đương hai chiều chứ không chỉ là phép kéo theo.
+
+Với $n\ge3$, đặt biến phụ $z_2\leftrightarrow(x_1\oplus x_2)$ và $z_j\leftrightarrow(z_{j-1}\oplus x_j)$ với $j=3,\ldots,n-1$. Gọi $p$ là XOR tiền tố cuối ($p=x_1$ khi $n=2$). Ràng buộc cuối cùng so sánh $p$ với $x_n$:
+\begin{itemize}
+\item \texttt{ODD} yêu cầu $p\ne x_n$: $(p\lor x_n)\land(\neg p\lor\neg x_n)$;
+\item \texttt{EVEN} yêu cầu $p=x_n$: $(\neg p\lor x_n)\land(p\lor\neg x_n)$.
+\end{itemize}
+Phép mã hóa dùng $n-2$ biến phụ và $4(n-2)+2$ clause, tăng tuyến tính theo kích thước vùng. Các vùng có $0$ hoặc $1$ ô được xử lý trực tiếp: vùng rỗng có tổng bằng $0$, nên \texttt{EVEN} luôn đúng và \texttt{ODD} là clause rỗng; vùng một ô cho unit clause $(\neg x_1)$ với \texttt{EVEN} và $(x_1)$ với \texttt{ODD}.
+
+\textbf{Biến phụ không làm thay đổi tập lời giải.} Khi các biến chính đã cố định, $z_2$ được xác định duy nhất bởi $x_1,x_2$, và theo quy nạp mỗi $z_j$ được xác định duy nhất bởi $z_{j-1}$ và $x_j$. Do đó một phép gán biến chính thỏa clue có \emph{đúng một} cách mở rộng sang biến phụ để thỏa CNF, còn một phép gán không thỏa clue thì không có cách mở rộng nào. Chiếu tập mô hình của CNF xuống các biến chính cho đúng tập phép gán thỏa clue, nên phép kiểm tra hệ quả trên biến chính không bị ảnh hưởng.
+
+\textbf{Ví dụ.} \texttt{PARITY ODD} trên hàng 1 của bàn $3\times3$ dùng một biến phụ $z=C_{10}$ biểu diễn $C_1\oplus C_2$, rồi yêu cầu $z\ne C_3$:
+\begin{Verbatim}[fontsize=\footnotesize, frame=single]
+((1, 2, -10), (-1, -2, -10), (1, -2, 10), (-1, 2, 10), (10, 3), (-10, -3))
+\end{Verbatim}
 
 \subsection{Extension 2: COMPARE}
+\label{sec:cnf-compare}
 
-\canviet{Khử phần giao của hai vùng, đưa về ràng buộc đếm trên danh sách literal có dấu: MORE, FEWER, EQUAL tương ứng $s\ge b+1$, $s\le b-1$, $s=b$. Không cần biến phụ. Ví dụ hai vùng giao nhau và các trường hợp hằng đúng, hằng sai.}
+Hai vùng $L$, $R$ được phép giao nhau. Các ô chung đóng góp như nhau vào hai vế nên được khử. Đặt $A=L\setminus R$, $B=R\setminus L$ và $b=|B|$; khi đó $\#L-\#R=\#A-\#B$. Lập danh sách literal $T$ gồm $C_i$ với $i\in A$ và $\neg C_j$ với $j\in B$. Số literal đúng trong $T$ là $s_T=\#A+(b-\#B)$, suy ra
+\[
+\#L-\#R = s_T-b .
+\]
+Ba quan hệ trở thành ràng buộc đếm trên danh sách literal có dấu: \texttt{MORE} là $s_T\ge b+1$, \texttt{FEWER} là $s_T\le b-1$ và \texttt{EQUAL} là $s_T=b$. Bộ mã hóa dùng lại đúng các hàm AT\_LEAST và AT\_MOST của Mục~\ref{sec:cnf-dem} trên danh sách $T$, nên COMPARE không cần biến phụ. Khi ngưỡng rơi ra ngoài khoảng $[0,|T|]$, ràng buộc trở thành hằng: chẳng hạn với $L=R$ thì $T$ rỗng, \texttt{EQUAL} luôn đúng còn \texttt{MORE} và \texttt{FEWER} là clause rỗng.
+
+\textbf{Ví dụ.} Trên bàn $3\times3$, xét $L=\{\texttt{A1},\texttt{B1},\texttt{C1}\}$ và $R=\{\texttt{B1},\texttt{A2}\}$. Khử ô chung \texttt{B1} được $A=\{\texttt{A1},\texttt{C1}\}$, $B=\{\texttt{A2}\}$, nên $T=(C_1,C_3,\neg C_4)$ và $b=1$.
+\begin{itemize}
+\item \texttt{MORE} yêu cầu ít nhất 2 literal đúng: \texttt{((1, 3), (1, -4), (3, -4))}.
+\item \texttt{FEWER} yêu cầu không literal nào đúng: \texttt{((-1,), (-3,), (4,))}.
+\item \texttt{EQUAL} yêu cầu đúng 1 literal đúng: \texttt{((1, 3, -4), (-1, -3), (-1, 4), (-3, 4))}.
+\end{itemize}
+Không công thức nào chứa biến của \texttt{B1}, đúng với nhận xét rằng ô chung không ảnh hưởng tới hiệu số criminal giữa hai vùng.
 
 \subsection{Kiểm tra tham số và giới hạn kích thước}
 
-\canviet{Các điều kiện kiểm tra cho từng loại clue và vùng. Giới hạn 100.000 clause cho mỗi clue, tính trước khi sinh clause; vượt ngưỡng là lỗi dữ liệu đầu vào, không phải kết luận UNSAT.}
+Trước khi mã hóa, hàm \texttt{validate\_clue} kiểm tra các điều kiện ngữ nghĩa của clue (Bảng~\ref{tab:validate}). Bộ đọc puzzle đã kiểm tra cấu trúc JSON; phép kiểm tra này còn bảo vệ cả các clue được tạo trực tiếp trong chương trình.
+
+{\renewcommand{\arraystretch}{1.25}
+\begin{longtable}{|>{\raggedright\arraybackslash}p{0.25\linewidth}|>{\raggedright\arraybackslash}p{0.65\linewidth}|}
+\caption{Các điều kiện kiểm tra tham số.}\label{tab:validate} \\
+\hline
+\textbf{Đối tượng} & \textbf{Điều kiện} \\ \hline
+\endhead
+\hline
+\endlastfoot
+\texttt{FACT} & Ô nằm trên bàn, trạng thái là \texttt{CRIMINAL} hoặc \texttt{INNOCENT} \\ \hline
+\texttt{SAME}, \texttt{DIFFERENT} & Hai ô nằm trên bàn và khác nhau \\ \hline
+Clue đếm & $k$ là số nguyên và $0\le k\le|R|$ \\ \hline
+\texttt{PARITY} & Tính chẵn lẻ là \texttt{EVEN} hoặc \texttt{ODD}, vùng hợp lệ \\ \hline
+\texttt{COMPARE} & Quan hệ là \texttt{MORE}, \texttt{FEWER} hoặc \texttt{EQUAL}; cả hai vùng hợp lệ \\ \hline
+Vùng & Hàng, cột hoặc ô tâm nằm trên bàn; danh sách tường minh khác rỗng, không trùng ô \\
+\end{longtable}
+}
+
+Một clue đúng định dạng nhưng không thể thỏa (ví dụ \texttt{MORE} giữa hai vùng trùng nhau) không bị coi là lỗi định dạng; nó được mã hóa thành mâu thuẫn để bộ giải xử lý.
+
+Vì số clause của phép mã hóa tổ hợp tăng theo hệ số nhị thức, bộ mã hóa tính trước số clause của mỗi clue đếm và mỗi clue COMPARE, rồi từ chối clue nếu con số này vượt $100.000$. Ví dụ \texttt{EXACTLY 12} trên $25$ ô cần $\binom{25}{13}+\binom{25}{14}=9.657.700$ clause và bị từ chối trước khi sinh bất kỳ clause nào. Đây là giới hạn trên từng clue, nhằm bảo vệ bộ nhớ khi người dùng tải puzzle tùy ý lên giao diện web; vượt ngưỡng được báo là lỗi dữ liệu đầu vào, không phải kết luận UNSAT. Mọi puzzle trong bộ thực nghiệm đều nằm rất xa ngưỡng này.
 
 \subsection{Xây dựng KB và thống kê kích thước}
 
-\canviet{Hàm xây $KB_t$ chỉ đọc PublicState. Báo cáo số biến chính, biến phụ và số clause cho mỗi puzzle.}
+Hàm \texttt{build\_knowledge\_base(state)} nhận đúng một tham số là trạng thái công khai và trả về $KB_t$ theo định nghĩa ở Mục~\ref{sec:phatbieu}: CNF của clue trên mọi thẻ ngửa cộng một unit clause cho trạng thái của mỗi thẻ ngửa. Hàm không nhận đối tượng puzzle đầy đủ, nên không thể đọc lời giải ẩn hay clue chưa lộ. Đối tượng CNF trả về cho biết số biến chính (luôn bằng $N^2$), số biến phụ, tổng số biến và số clause; các số liệu này được ghi cho mỗi puzzle trong thực nghiệm (Mục~\ref{sec:thucnghiem}).
 
 \subsection{Evaluator ngữ nghĩa và kiểm chứng}
 
-\canviet{Evaluator tính trực tiếp giá trị của clue trên phép gán đầy đủ, không gọi encoder. Kiểm chứng: so evaluator với CNF trên mọi phép gán của bàn nhỏ; với clue có biến phụ, kiểm tra tồn tại đúng một mở rộng.}
+Hàm \texttt{evaluate\_clue} (\texttt{deduction/logic/evaluator.py}) tính trực tiếp giá trị của một clue trên một phép gán đầy đủ các ô: so trạng thái với \texttt{FACT}, so hai trạng thái với \texttt{SAME} và \texttt{DIFFERENT}, đếm số ô criminal trong vùng với clue đếm và \texttt{PARITY}, và đếm riêng hai vùng gốc với \texttt{COMPARE}. Evaluator không gọi bộ mã hóa, không dựng CNF và không gọi bộ giải; với \texttt{COMPARE}, nó cũng không lặp lại phép khử phần giao của bộ mã hóa. Hai cách tính độc lập này được dùng để kiểm tra chéo nhau.
+
+Với clue $\varphi$ có CNF $F_\varphi$ trên biến chính $\alpha$ và biến phụ $\beta$, kiểm thử tự động xác nhận
+\[
+\mathrm{evaluate}(\varphi,\alpha)=\text{True} \iff \exists\beta:\ F_\varphi(\alpha,\beta)=\text{True}
+\]
+trên \emph{mọi} phép gán $\alpha$ của bàn nhỏ ($2^9=512$ phép gán trên bàn $3\times3$). Với \texttt{PARITY}, kiểm thử duyệt mọi $\beta$ và xác nhận số cách mở rộng bằng $1$ khi clue đúng và bằng $0$ khi clue sai. Với \texttt{COMPARE}, kiểm thử duyệt mọi cặp tập ô khác rỗng của bàn $2\times2$ cùng cả ba quan hệ. Các kiểm thử khác xác nhận rằng thay đổi trạng thái hay clue của một thẻ úp không làm thay đổi $KB_t$.
