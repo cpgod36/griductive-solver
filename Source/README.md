@@ -127,7 +127,3 @@ python -m pytest tests
 | `puzzles/` | The puzzle set (3×3, 4×4, 5×5) |
 | `benchmark/`, `scripts/` | Experiments, trace, puzzle validation |
 | `tests/` | Automated tests |
-
-## Graphic and audio assets
-
-Original occupation and UI icons live in `deduction/web/static/assets/icons/occupations.svg`. Layered character portraits live under `deduction/web/static/assets/portraits/layers/` and are composed by `deduction/web/static/js/portraits.js`. Noir opening and study scene plates live under `deduction/web/static/assets/scene/`, atmospheric canvas/yarn/foley effects are implemented in `deduction/web/static/js/fx.js`, and the looping noir background track (`detective_bgm.mp3`, Freesound Community `detective-76553`) lives under `deduction/web/static/assets/audio/`.
