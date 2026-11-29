@@ -67,7 +67,7 @@ KB_t \;=\; \bigwedge_{q\in V_t} \mathrm{CNF}(\mathrm{clue}(q)) \;\land\; \bigwed
 \qquad
 \ell(q)=\begin{cases} C_q & \text{nếu } q \text{ là \texttt{CRIMINAL}},\\ \neg C_q & \text{nếu } q \text{ là \texttt{INNOCENT}}.\end{cases}
 \]
-Vì một thẻ chỉ được lật đúng lúc verdict của nó được chấp nhận, tập $V_t$ đồng thời là tập clue đã lộ và tập verdict đã chứng minh, đúng với định nghĩa $KB_t$ của đề. Trạng thái của các thẻ úp và clue chưa lộ không bao giờ xuất hiện trong $KB_t$.
+Vì một thẻ chỉ được lật đúng lúc verdict của nó được chấp nhận, tập $V_t$ đồng thời là tập clue đã lộ và tập trạng thái đã biết (cho sẵn từ đầu hoặc đã được chứng minh), đúng với định nghĩa $KB_t$ của đề. Trạng thái của các thẻ úp và clue chưa lộ không bao giờ xuất hiện trong $KB_t$.
 
 Với một ô úp $i$, ta nói $C_i$ bị \emph{ép} (forced) là \texttt{CRIMINAL} khi $KB_t\models C_i$ và là \texttt{INNOCENT} khi $KB_t\models\neg C_i$. Mục~\ref{sec:entailment} trình bày cách kiểm tra hai quan hệ này bằng bộ giải SAT.
 

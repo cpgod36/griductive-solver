@@ -7,7 +7,7 @@ Bộ mã hóa (\texttt{deduction/logic/encoder.py}) chuyển mọi clue đã l�
 
 Một công thức CNF là hội của các clause, mỗi clause là tuyển của các literal. Literal được biểu diễn theo quy ước DIMACS: số nguyên dương $i$ là $C_i$, số âm $-i$ là $\neg C_i$. Chẳng hạn bộ \texttt{((1, -2), (3,))} biểu diễn $(C_1\lor\neg C_2)\land C_3$. Hai trường hợp biên: CNF không có clause nào (hội rỗng) luôn đúng; CNF chứa clause rỗng (tuyển rỗng) luôn sai.
 
-Mọi clue được mã hóa bởi cùng một hàm nội bộ. Khi xây $KB_t$, hàm \texttt{build\_knowledge\_base} truyền một bộ đếm biến phụ dùng chung qua các clue, nên mỗi clue cần biến phụ nhận một dải chỉ số riêng bắt đầu sau dải của clue trước; hàm công khai \texttt{encode\_clue} mã hóa một clue riêng lẻ với biến phụ bắt đầu từ $N^2+1$. Nhờ vậy biến phụ của hai clue khác nhau không bao giờ trùng nhau.
+Mọi clue được mã hóa bởi cùng một hàm nội bộ. Khi xây $KB_t$, hàm \texttt{build\_knowledge\_base} truyền một bộ đếm biến phụ dùng chung qua các clue, nên mỗi clue cần biến phụ nhận một dải chỉ số riêng bắt đầu sau dải của clue trước; nhờ vậy biến phụ của hai clue khác nhau trong cùng một KB không bao giờ trùng nhau. Hàm công khai \texttt{encode\_clue} mã hóa một clue riêng lẻ với biến phụ bắt đầu từ $N^2+1$; khi ghép nhiều kết quả của hàm này, như trong kiểm tra nghiệm duy nhất, chỉ số biến phụ được dời sang các dải rời nhau.
 
 \subsection{Clue FACT và clue nhị phân}
 
@@ -80,7 +80,7 @@ Hai vùng $L$, $R$ được phép giao nhau. Các ô chung đóng góp như nhau
 \[
 \#L-\#R = s_T-b .
 \]
-Ba quan hệ trở thành ràng buộc đếm trên danh sách literal có dấu: \texttt{MORE} là $s_T\ge b+1$, \texttt{FEWER} là $s_T\le b-1$ và \texttt{EQUAL} là $s_T=b$. Bộ mã hóa dùng lại đúng các hàm AT\_LEAST và AT\_MOST của Mục~\ref{sec:cnf-dem} trên danh sách $T$, nên COMPARE không cần biến phụ. Khi ngưỡng rơi ra ngoài khoảng $[0,|T|]$, ràng buộc trở thành hằng: chẳng hạn với $L=R$ thì $T$ rỗng, \texttt{EQUAL} luôn đúng còn \texttt{MORE} và \texttt{FEWER} là clause rỗng.
+Ba quan hệ trở thành ràng buộc đếm trên danh sách literal có dấu: \texttt{MORE} là $s_T\ge b+1$, \texttt{FEWER} là $s_T\le b-1$ và \texttt{EQUAL} là $s_T=b$. Bộ mã hóa dùng lại đúng các hàm AT\_LEAST và AT\_MOST của Mục~\ref{sec:cnf-dem} trên danh sách $T$, nên COMPARE không cần biến phụ. Khi ngưỡng làm ràng buộc trở nên tầm thường (AT\_LEAST với ngưỡng $\le 0$, AT\_MOST với ngưỡng $\ge |T|$) hoặc bất khả (AT\_LEAST với ngưỡng $>|T|$, AT\_MOST với ngưỡng $<0$), ràng buộc trở thành hằng: chẳng hạn với $L=R$ thì $T$ rỗng, \texttt{EQUAL} luôn đúng còn \texttt{MORE} và \texttt{FEWER} là clause rỗng.
 
 \textbf{Ví dụ.} Trên bàn $3\times3$, xét $L=\{\texttt{A1},\texttt{B1},\texttt{C1}\}$ và $R=\{\texttt{B1},\texttt{A2}\}$. Khử ô chung \texttt{B1} được $D_L=\{\texttt{A1},\texttt{C1}\}$, $D_R=\{\texttt{A2}\}$, nên $T=(C_1,C_3,\neg C_4)$ và $b=1$.
 \begin{itemize}

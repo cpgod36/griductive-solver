@@ -11,9 +11,10 @@ python scripts/trace.py puzzles/puzzle_3x3_04.json            # deduction trace 
 python -m benchmark.report --puzzles puzzles --repeats 10 --timeout 30 --output benchmark/results/report
 python -m benchmark --timeout 0.3 --output benchmark/results/report/timeout-0.3.csv   # lượt minh họa quá hạn
 python scripts/make_report_figures.py benchmark/results/report/summary.csv   # vẽ lại các hình của Mục 6
+python scripts/compare_strategies.py --repeats 5   # Bảng so sánh hai cách chọn verdict
 \end{Verbatim}
 
-Lệnh \texttt{benchmark.report} ghi các tệp CSV của từng lượt lặp, tệp tổng hợp \texttt{summary.csv} và tệp \texttt{metadata.json} chứa cấu hình máy, phiên bản Python và mã băm SHA-256 của dữ liệu đầu vào và mã nguồn. Các biểu đồ trong Mục~\ref{sec:thucnghiem} được vẽ lại từ \texttt{summary.csv} bằng script \texttt{scripts/make\_report\_figures.py}. Bộ kiểm thử gồm 716 kiểm thử và đều vượt qua trên phiên bản mã nguồn dùng cho thực nghiệm.
+Lệnh \texttt{benchmark.report} ghi các tệp CSV của từng lượt lặp, tệp tổng hợp \texttt{summary.csv} và tệp \texttt{metadata.json} chứa cấu hình máy, phiên bản Python và mã băm SHA-256 của dữ liệu đầu vào và mã nguồn. Các biểu đồ trong Mục~\ref{sec:thucnghiem} được vẽ lại từ \texttt{summary.csv} bằng script \texttt{scripts/make\_report\_figures.py}. Bộ kiểm thử của mã nguồn nộp kèm gồm 717 kiểm thử và đều vượt qua.
 
 \section{Deduction trace đầy đủ}
 \label{app:trace}

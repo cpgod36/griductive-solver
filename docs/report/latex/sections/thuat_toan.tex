@@ -135,7 +135,7 @@ Hàm \texttt{LogicAgent.hint(state)} chỉ nhận trạng thái công khai và t
 
 \begin{enumerate}
 \item Tìm ô bị ép đầu tiên theo thứ tự hàng trước. Nếu không có (puzzle đã giải xong, bị kẹt hoặc mâu thuẫn), Hint không đưa ra gợi ý và giao diện giải thích lý do.
-\item Bắt đầu với tập mọi clue đã lộ. Lần lượt thử bỏ từng clue: dựng KB chỉ từ các clue còn lại nhưng \emph{giữ nguyên} unit clause trạng thái của mọi thẻ đã ngửa, vì trạng thái là dữ kiện công khai độc lập với clue in trên thẻ. Nếu ô mục tiêu vẫn bị ép cùng nhãn, clue vừa thử là dư thừa và bị bỏ; ngược lại nó được giữ. Đây là phép rút gọn theo kiểu xóa dần (deletion-based), vốn dùng để tìm tập con tối thiểu không thỏa được của một CNF~\cite{handbook}: mục tiêu ở đây là tập clue tối thiểu khiến $KB$ cùng phủ định của verdict trở nên UNSAT.
+\item Bắt đầu với tập mọi clue đã lộ. Lần lượt thử bỏ từng clue theo thứ tự lật thẻ: dựng KB chỉ từ các clue còn lại nhưng \emph{giữ nguyên} unit clause trạng thái của mọi thẻ đã ngửa, vì trạng thái là dữ kiện công khai độc lập với clue in trên thẻ. Nếu ô mục tiêu vẫn bị ép cùng nhãn, clue vừa thử là dư thừa và bị bỏ; ngược lại nó được giữ. Đây là phép rút gọn theo kiểu xóa dần (deletion-based), vốn dùng để tìm tập con tối thiểu không thỏa được của một CNF~\cite{handbook}: mục tiêu ở đây là tập clue tối thiểu khiến $KB$ cùng phủ định của verdict trở nên UNSAT.
 \end{enumerate}
 
 Hệ quả logic có tính đơn điệu: nếu $S\models\varphi$ thì mọi $S'\supseteq S$ cũng có $S'\models\varphi$. Gọi $F$ là tập thu được. Một clue $c\in F$ được giữ vì tại lúc thử, tập hiện thời $S_c$ bỏ đi $c$ không chứng minh được kết luận; mà $F\setminus\{c\}\subseteq S_c\setminus\{c\}$, nên theo tính đơn điệu $F\setminus\{c\}$ cũng không chứng minh được. Vậy $F$ tối thiểu theo nghĩa bao hàm: không bỏ thêm được clue nào. Tập này không nhất thiết có ít phần tử nhất nếu tồn tại nhiều chứng minh độc lập. Với $u$ ô úp và $r$ thẻ ngửa, một lần gọi Hint dùng tối đa $2u$ truy vấn để tìm ô mục tiêu và đúng $2r$ truy vấn để rút gọn, tổng cộng không quá $2N^2$ truy vấn SAT.
@@ -143,7 +143,7 @@ Hệ quả logic có tính đơn điệu: nếu $S\models\varphi$ thì mọi $S'
 \subsection{Kiểm tra nghiệm duy nhất}
 \label{sec:uniqueness}
 
-Hàm \texttt{check\_uniqueness} (\texttt{deduction/logic/uniqueness.py}) là công cụ kiểm tra ngoại tuyến cho bộ puzzle, tách biệt khỏi vòng chơi. Nó nhận danh sách clue (kèm ô chủ), bàn chơi và một tập trạng thái cố định tùy chọn, nhưng không nhận lời giải ẩn. Các clue được mã hóa theo thứ tự hàng trước với dải biến phụ riêng; trạng thái cố định, nếu có, được thêm thành unit clause. Theo yêu cầu của đề, việc kiểm định bộ puzzle gọi hàm với \emph{toàn bộ tập clue và không kèm trạng thái nào}, nên riêng các clue đã phải xác định duy nhất lời giải. Gọi công thức thu được là $F$.
+Hàm \texttt{check\_uniqueness} (\texttt{deduction/logic/uniqueness.py}) là công cụ kiểm tra ngoại tuyến cho bộ puzzle, tách biệt khỏi vòng chơi. Nó nhận danh sách clue (kèm ô chủ), bàn chơi và một tập trạng thái cố định (có thể rỗng), nhưng không nhận lời giải ẩn. Các clue được mã hóa theo thứ tự hàng trước với dải biến phụ riêng; trạng thái cố định, nếu có, được thêm thành unit clause. Theo yêu cầu của đề, việc kiểm định bộ puzzle gọi hàm với \emph{toàn bộ tập clue và không kèm trạng thái nào}, nên riêng các clue đã phải xác định duy nhất lời giải. Gọi công thức thu được là $F$.
 
 \begin{enumerate}
 \item Giải $F$. Nếu UNSAT, puzzle có $0$ nghiệm.
