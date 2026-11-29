@@ -53,11 +53,11 @@ tức \texttt{((1, 2, 3), (-1, -2), (-1, -3), (-2, -3))}, gồm $\binom33+\binom
 \subsection{Extension 1: PARITY}
 \label{sec:cnf-parity}
 
-Tổng $\sum_{i\in R}x_i$ là lẻ khi và chỉ khi $x_1\oplus x_2\oplus\cdots\oplus x_n$ đúng. Bộ mã hóa biểu diễn phép XOR nhiều ngôi bằng một chuỗi XOR tiền tố, theo tinh thần phép biến đổi Tseitin~\cite{tseitin}: mỗi kết quả trung gian được đặt tên bằng một biến phụ. Ràng buộc $z\leftrightarrow(u\oplus v)$ có bốn clause:
+Tổng $\sum_{i\in R}x_i$ là lẻ khi và chỉ khi $x_1\oplus x_2\oplus\cdots\oplus x_n$ đúng. Bộ mã hóa biểu diễn phép XOR nhiều ngôi bằng một chuỗi XOR tiền tố, tương tự phép biến đổi Tseitin~\cite{tseitin}: mỗi kết quả trung gian được đặt tên bằng một biến phụ. Ràng buộc $z\leftrightarrow(u\oplus v)$ có bốn clause:
 \[
 (u\lor v\lor\neg z)\land(\neg u\lor\neg v\lor\neg z)\land(u\lor\neg v\lor z)\land(\neg u\lor v\lor z).
 \]
-Hai clause đầu buộc $z=0$ khi $u=v$; hai clause sau buộc $z=1$ khi $u\ne v$. Vì vậy đây là tương đương hai chiều chứ không chỉ là phép kéo theo.
+Hai clause đầu buộc $z=0$ khi $u=v$; hai clause sau buộc $z=1$ khi $u\ne v$. Vì vậy bốn clause này biểu diễn cả hai chiều của phép tương đương.
 
 Với $n\ge2$, gọi $p$ là XOR của $n-1$ biến đầu. Khi $n=2$ thì $p=x_1$. Khi $n\ge3$, đặt biến phụ $z_2\leftrightarrow(x_1\oplus x_2)$ và $z_j\leftrightarrow(z_{j-1}\oplus x_j)$ với $j=3,\ldots,n-1$, rồi lấy $p=z_{n-1}$. Ràng buộc cuối cùng so sánh $p$ với $x_n$:
 \begin{itemize}

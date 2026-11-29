@@ -3,7 +3,7 @@
 
 \subsection{Luật chơi}
 
-Griductive~\cite{griductive,griductivehowto} là trò chơi suy luận trên lưới, trong đó mỗi nhân vật bí mật là tội phạm (criminal) hoặc vô tội (innocent). Một vài thẻ được lật ngửa từ đầu, cho biết trạng thái và manh mối (clue) của nhân vật đó; các thẻ còn lại úp. Mọi clue đã lộ đều đúng. Người chơi chọn một nhân vật đang úp và đưa ra kết luận (verdict) rằng nhân vật đó là criminal hay innocent. Kết luận chỉ được chấp nhận khi nó suy ra được một cách logic từ thông tin đang công khai; khi đó thẻ được lật và một clue mới xuất hiện. Quy tắc trung tâm của trò chơi là \emph{không được đoán}. Puzzle được giải xong khi mọi thẻ đều ngửa.
+Griductive~\cite{griductive,griductivehowto} là trò chơi suy luận trên lưới, trong đó mỗi nhân vật bí mật là tội phạm (criminal) hoặc vô tội (innocent). Một vài thẻ được lật ngửa từ đầu, cho biết trạng thái và manh mối (clue) của nhân vật đó; các thẻ còn lại úp. Mọi clue đã lộ đều đúng. Người chơi chọn một nhân vật đang úp và đưa ra kết luận (verdict) rằng nhân vật đó là criminal hay innocent. Kết luận chỉ được chấp nhận khi nó suy ra được một cách logic từ thông tin đang công khai; khi đó thẻ được lật và một clue mới xuất hiện. Luật quan trọng nhất của trò chơi là \emph{không được đoán}. Puzzle được giải xong khi mọi thẻ đều ngửa.
 
 Hệ thống của nhóm gồm bốn phần chính: trò chơi có thể chơi được qua giao diện web; bộ mã hóa chuyển clue sang CNF một cách tự động; bộ giải DPLL tự cài đặt; và tác tử suy diễn chỉ đưa ra các verdict đã được chứng minh trên thông tin công khai.
 
@@ -11,7 +11,7 @@ Hệ thống của nhóm gồm bốn phần chính: trò chơi có thể chơi �
 
 \subsection{Kiến trúc hệ thống}
 
-Mã nguồn nằm trong gói \texttt{deduction} và chia thành ba tầng (Sơ đồ~\ref{sd:kientruc} và Bảng~\ref{tab:modules}). Phụ thuộc chỉ đi theo một chiều: tầng web dùng tầng logic và tầng lõi, tầng logic dùng tầng lõi, còn tầng lõi không phụ thuộc tầng nào khác. Nhờ vậy bộ giải và tác tử chạy được, kiểm thử được và đo được mà không cần giao diện.
+Mã nguồn nằm trong gói \texttt{deduction} và chia thành ba tầng (Sơ đồ~\ref{sd:kientruc} và Bảng~\ref{tab:modules}). Phụ thuộc chỉ đi theo một chiều: tầng web dùng tầng logic và tầng lõi, tầng logic dùng tầng lõi, còn tầng lõi không phụ thuộc tầng nào khác. Vì vậy có thể chạy, kiểm thử và đo hiệu năng của bộ giải và tác tử mà không cần giao diện.
 
 \begin{sodo}[H]
 \centering

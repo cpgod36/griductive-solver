@@ -93,11 +93,11 @@ Totals: 56 SAT calls, 26 decisions, 482 propagations, 2 backtracks, 0.0069 s in 
 Đề bài không hạn chế việc dùng công cụ AI. Nhóm dùng AI như một trợ lý lập trình và soạn thảo, theo các nguyên tắc sau:
 
 \begin{itemize}
-\item \textbf{Thuật toán tự cài đặt.} Không dùng thư viện SAT, SMT hay thư viện logic (như \texttt{pysat}, \texttt{pycosat}, \texttt{z3}, \texttt{sympy.logic}). Bộ mã hóa CNF, bộ giải DPLL, phân loại hệ quả và kiểm tra nghiệm duy nhất được cài đặt trực tiếp trên các cấu trúc dữ liệu chuẩn của Python. Một kiểm thử tự động thất bại nếu mã nguồn nhập các thư viện này.
-\item \textbf{Không có CNF viết tay.} Mọi clue được bộ mã hóa chuyển sang CNF; AI không được dùng để sinh công thức cho từng puzzle.
-\item \textbf{Hiểu mã mình nộp.} Mỗi thành viên đọc lại mã do AI đề xuất trước khi đưa vào dự án và tự giải thích được phần việc mình phụ trách.
-\item \textbf{Kiểm chứng bằng kiểm thử.} Mọi thay đổi ở tầng lõi và tầng logic đi kèm kiểm thử tự động; số liệu trong báo cáo lấy từ chương trình chạy thật, không do mô hình suy đoán.
-\item \textbf{Giới hạn phạm vi.} Các công cụ AI dạng agent được cung cấp một tệp hướng dẫn chung (\texttt{AGENTS.md}) ghi các ràng buộc trên, ranh giới thông tin giữa \texttt{GameEngine} và tác tử, cùng phạm vi mã của từng thành viên.
+\item Không dùng thư viện SAT, SMT hay thư viện logic (như \texttt{pysat}, \texttt{pycosat}, \texttt{z3}, \texttt{sympy.logic}). Bộ mã hóa CNF, bộ giải DPLL, phân loại hệ quả và kiểm tra nghiệm duy nhất được cài đặt trực tiếp trên các cấu trúc dữ liệu chuẩn của Python. Một kiểm thử tự động thất bại nếu mã nguồn nhập các thư viện này.
+\item Mọi clue được bộ mã hóa chuyển sang CNF; AI không được dùng để sinh công thức cho từng puzzle.
+\item Mỗi thành viên đọc lại mã do AI đề xuất trước khi đưa vào dự án và tự giải thích được phần việc mình phụ trách.
+\item Mọi thay đổi ở tầng lõi và tầng logic đi kèm kiểm thử tự động; số liệu trong báo cáo lấy từ chương trình chạy thật, không do mô hình suy đoán.
+\item Các công cụ AI dạng agent được cung cấp một tệp hướng dẫn chung (\texttt{AGENTS.md}) ghi các ràng buộc trên, ranh giới thông tin giữa \texttt{GameEngine} và tác tử, cùng phạm vi mã của từng thành viên.
 \end{itemize}
 
 {\renewcommand{\arraystretch}{1.25}
