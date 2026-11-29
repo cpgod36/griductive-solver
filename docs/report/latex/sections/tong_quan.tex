@@ -5,7 +5,7 @@
 
 Griductive~\cite{griductive,griductivehowto} là trò chơi suy luận trên lưới, trong đó mỗi nhân vật bí mật là tội phạm (criminal) hoặc vô tội (innocent). Một vài thẻ được lật ngửa từ đầu, cho biết trạng thái và manh mối (clue) của nhân vật đó; các thẻ còn lại úp. Mọi clue đã lộ đều đúng. Người chơi chọn một nhân vật đang úp và đưa ra kết luận (verdict) rằng nhân vật đó là criminal hay innocent. Kết luận chỉ được chấp nhận khi nó suy ra được một cách logic từ thông tin đang công khai; khi đó thẻ được lật và một clue mới xuất hiện. Quy tắc trung tâm của trò chơi là \emph{không được đoán}. Puzzle được giải xong khi mọi thẻ đều ngửa.
 
-Hệ thống của nhóm gồm bốn phần chính: trò chơi chơi được qua giao diện web; bộ mã hóa chuyển clue sang CNF một cách tự động; bộ giải DPLL tự cài đặt; và tác tử suy diễn chỉ đưa ra các verdict đã được chứng minh trên thông tin công khai.
+Hệ thống của nhóm gồm bốn phần chính: trò chơi có thể chơi được qua giao diện web; bộ mã hóa chuyển clue sang CNF một cách tự động; bộ giải DPLL tự cài đặt; và tác tử suy diễn chỉ đưa ra các verdict đã được chứng minh trên thông tin công khai.
 
 Để thống nhất với đề và mã nguồn, báo cáo giữ nguyên một số thuật ngữ tiếng Anh: \emph{puzzle} (một màn chơi), \emph{clue}, \emph{verdict}, \emph{criminal}/\emph{innocent} (viết \texttt{CRIMINAL}/\texttt{INNOCENT} khi chỉ nhãn trong chương trình), \emph{clause} (mệnh đề tuyển), \emph{literal} (biến hoặc phủ định của biến), \emph{unit clause} (clause chỉ có một literal), \emph{extension} (loại clue mở rộng) và \emph{deduction trace} (vết suy diễn).
 
@@ -63,7 +63,7 @@ Mã nguồn nằm trong gói \texttt{deduction} và chia thành ba tầng (Sơ �
 
 \begin{itemize}
 \item \textbf{Kiểu dữ liệu.} \texttt{GameEngine} là đối tượng duy nhất giữ puzzle đầy đủ, lời giải ẩn và các clue chưa lộ. Bên ngoài chỉ nhận được \texttt{PublicState}, gồm tên và nghề nghiệp của mọi nhân vật cùng danh sách thẻ ngửa (ô, trạng thái, clue). Cách duy nhất để lật thẻ là gọi \texttt{submit\_verdict}, và clue mới chỉ được trả về khi verdict được chấp nhận.
-\item \textbf{Tác tử và Hint.} Các hàm phân loại và Hint của \texttt{LogicAgent} chỉ nhận \texttt{PublicState}; các hàm chạy vòng suy diễn nhận \texttt{GameEngine} nhưng chỉ gọi \texttt{public\_state()} và \texttt{submit\_verdict()}. Auto Solve trên web gọi lặp lại hàm tìm verdict bị ép trên \texttt{PublicState}. $KB_t$ được xây từ các thẻ ngửa, nên trạng thái ẩn và clue chưa lộ không thể đi vào cơ sở tri thức.
+\item \textbf{Tác tử và Hint.} Các hàm phân loại và Hint của \texttt{LogicAgent} chỉ nhận \texttt{PublicState}; các hàm chạy vòng suy diễn nhận \texttt{GameEngine} nhưng chỉ gọi \texttt{public\_state()}, \texttt{submit\_verdict()} và thuộc tính \texttt{is\_solved} (vốn chỉ đọc trạng thái công khai). Auto Solve trên web gọi lặp lại hàm tìm verdict bị ép trên \texttt{PublicState}. $KB_t$ được xây từ các thẻ ngửa, nên trạng thái ẩn và clue chưa lộ không thể đi vào cơ sở tri thức.
 \item \textbf{Kiểm thử kiến trúc.} Một kiểm thử tự động phân tích cây cú pháp của mã nguồn và thất bại nếu tầng lõi hoặc tầng logic phụ thuộc tầng web, nếu tầng logic nhập kiểu puzzle đầy đủ hoặc bộ đọc puzzle, nếu tầng logic hay tầng web đọc thuộc tính riêng chứa puzzle của \texttt{GameEngine}, hoặc nếu bất kỳ tệp nào nhập thư viện SAT hay thư viện logic.
 \item \textbf{Giao diện web.} Mỗi phiên chơi giữ một \texttt{GameEngine} riêng ở máy chủ và được định danh bằng cookie có chữ ký. Trình duyệt chỉ nhận trạng thái công khai và kết quả verdict. Kiểm thử xác nhận rằng trang web, các tệp tĩnh, danh mục puzzle và mọi phản hồi API không chứa trạng thái của thẻ úp hay clue chưa lộ, và rằng các phiên chơi tách biệt nhau.
 \end{itemize}
@@ -73,7 +73,7 @@ Mã nguồn nằm trong gói \texttt{deduction} và chia thành ba tầng (Sơ �
 Giao diện là ứng dụng web dùng Flask~\cite{flask}, chạy bằng \texttt{python main.py} và mở tại \url{http://127.0.0.1:5000}. Bố cục, mã giao diện và bộ puzzle do nhóm tự xây dựng, không sao chép từ trò chơi gốc. Bảng~\ref{tab:gui} đối chiếu các yêu cầu của đề với chức năng tương ứng.
 
 {\renewcommand{\arraystretch}{1.25}
-\begin{table}[H]
+\begin{table}[htbp]
 \centering
 \caption{Các yêu cầu giao diện và cách đáp ứng.}\label{tab:gui}
 \begin{tabular}{|>{\raggedright\arraybackslash}p{0.38\linewidth}|>{\raggedright\arraybackslash}p{0.52\linewidth}|}
@@ -92,7 +92,7 @@ Load, Restart, Hint, Auto Solve & Chọn puzzle trong danh mục hoặc tải t�
 
 Các hình dưới đây chụp trên puzzle $4\times4$ \texttt{puzzle\_4x4\_01}. Ở trạng thái ban đầu có ba thẻ ngửa: \texttt{A1} (criminal), \texttt{B4} và \texttt{D4} (innocent); mười ba thẻ còn lại úp. Hình~\ref{fig:gui-board} cho thấy thao tác chọn clue của \texttt{A1}: ba ô của vùng mà clue nhắc tới được viền đỏ và nối với thẻ chủ, đồng thời câu clue được nhắc lại trên thanh thông báo.
 
-\begin{figure}[H]
+\begin{figure}[htbp]
 \centering
 \includegraphics[width=0.8\linewidth]{images/gui_clue.png}
 \caption{Bàn chơi ở trạng thái ban đầu, clue của \texttt{A1} đang được chọn và các ô nó tham chiếu được tô sáng.}
@@ -101,7 +101,7 @@ Các hình dưới đây chụp trên puzzle $4\times4$ \texttt{puzzle\_4x4\_01}
 
 Hình~\ref{fig:gui-hint} là kết quả của Hint ở cùng trạng thái: ô \texttt{D1} có thể chứng minh là innocent, và tập clue tối thiểu chứng minh điều đó gồm clue của \texttt{A1} và \texttt{B4}. Thật vậy, clue của \texttt{A1} nói $\{\texttt{A1},\texttt{B1},\texttt{C1}\}$ có số criminal chẵn; vì \texttt{A1} là criminal nên \texttt{B1} và \texttt{C1} có đúng một criminal; clue của \texttt{B4} nói $\{\texttt{B1},\texttt{C1},\texttt{D1}\}$ có số criminal lẻ, nên \texttt{D1} phải là innocent.
 
-\begin{figure}[H]
+\begin{figure}[htbp]
 \centering
 \includegraphics[width=0.8\linewidth]{images/gui_hint.png}
 \caption{Hint chỉ ra \texttt{D1} là innocent và nối \texttt{D1} với hai clue chứng minh nó.}
@@ -110,7 +110,7 @@ Hình~\ref{fig:gui-hint} là kết quả của Hint ở cùng trạng thái: ô 
 
 Hình~\ref{fig:gui-reject} là phản hồi khi verdict bị từ chối. Gọi \texttt{A2} là criminal bị từ chối với \texttt{NOT\_PROVABLE}, vì các clue công khai chưa ép trạng thái nào của \texttt{A2}. Gọi \texttt{D1} là criminal bị từ chối với \texttt{CONTRADICTED}, vì như trên, các clue công khai chứng minh \texttt{D1} là innocent. Trong cả hai trường hợp thẻ vẫn úp và không clue nào bị lộ.
 
-\begin{figure}[H]
+\begin{figure}[htbp]
 \centering
 \includegraphics[width=0.75\linewidth]{images/gui_not_provable.png}\\[3pt]
 \includegraphics[width=0.75\linewidth]{images/gui_contradicted.png}
@@ -120,7 +120,7 @@ Hình~\ref{fig:gui-reject} là phản hồi khi verdict bị từ chối. Gọi 
 
 Hình~\ref{fig:gui-solved} là bàn chơi sau khi Auto Solve giải xong: cả mười sáu thẻ đều ngửa, mỗi thẻ hiện trạng thái và clue của mình.
 
-\begin{figure}[H]
+\begin{figure}[htbp]
 \centering
 \includegraphics[width=0.8\linewidth]{images/gui_solved.png}
 \caption{Bàn chơi sau khi Auto Solve giải xong puzzle.}

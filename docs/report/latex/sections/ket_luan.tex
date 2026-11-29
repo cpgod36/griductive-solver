@@ -3,11 +3,11 @@
 \subsection{Kết quả đạt được}
 
 \begin{itemize}
-\item \textbf{Trò chơi và giao diện.} Trò chơi chơi được qua giao diện web, đáp ứng mọi yêu cầu hiển thị và điều khiển của đề, phân biệt \texttt{NOT\_PROVABLE} với \texttt{CONTRADICTED} và tô sáng vùng của clue được chọn. \texttt{GameEngine} là thành phần duy nhất giữ lời giải; ranh giới này được bảo đảm bằng kiểu dữ liệu và kiểm thử tự động.
+\item \textbf{Trò chơi và giao diện.} Trò chơi có thể chơi được qua giao diện web, đáp ứng mọi yêu cầu hiển thị và điều khiển của đề, phân biệt \texttt{NOT\_PROVABLE} với \texttt{CONTRADICTED} và tô sáng vùng của clue được chọn. \texttt{GameEngine} là thành phần duy nhất giữ lời giải; ranh giới này được bảo đảm bằng kiểu dữ liệu và kiểm thử tự động.
 \item \textbf{Mã hóa CNF.} Ánh xạ biến tất định; tám loại clue (sáu loại bắt buộc và hai extension \texttt{PARITY}, \texttt{COMPARE}) được kiểm tra tham số và chuyển tự động sang CNF; $KB_t$ chỉ gồm clue đã lộ và trạng thái đã chứng minh. Kiểm thử tự động xác nhận CNF và evaluator ngữ nghĩa độc lập cho cùng kết quả trên mọi phép gán của bàn $3\times3$ với các clue được kiểm thử.
 \item \textbf{Bộ giải DPLL.} Có lan truyền đơn vị, phát hiện xung đột, chọn biến tất định, rẽ nhánh đệ quy và quay lui, trả về phép gán đầy đủ, và ghi decisions, propagations, backtracks và thời gian theo một định nghĩa thống nhất.
 \item \textbf{Tác tử suy diễn.} Phân loại mọi ô úp thành \texttt{CRIMINAL}, \texttt{INNOCENT} hoặc \texttt{UNKNOWN} bằng phản chứng, chỉ gửi verdict bị ép, nhận clue mới qua \texttt{GameEngine} và dừng đúng ở \texttt{SOLVED}, \texttt{STUCK} hoặc \texttt{INCONSISTENT}; kèm deduction trace, Hint với tập clue tối thiểu và kiểm tra nghiệm duy nhất.
-\item \textbf{Thực nghiệm.} Chín puzzle tự thiết kế đều đạt kiểm định (riêng tập clue đã có đúng một nghiệm) và được giải trọn không đoán trong cả 90 lượt đo; kết quả gồm kích thước CNF, các bộ đếm tìm kiếm, số bước và thời gian, cùng một lượt minh họa quá hạn.
+\item \textbf{Thực nghiệm.} Chín puzzle tự thiết kế đều đạt kiểm định (riêng tập clue đã có đúng một nghiệm) và được giải trọn không đoán trong cả 90 lượt đo; kết quả gồm kích thước CNF, các bộ đếm tìm kiếm, số bước và thời gian, một phép so sánh với cách dừng ở ô bị ép đầu tiên và một lượt minh họa quá hạn.
 \end{itemize}
 
 \subsection{Hạn chế và hướng phát triển}
