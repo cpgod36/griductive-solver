@@ -80,6 +80,12 @@ python -m benchmark.report --puzzles puzzles --repeats 10 --timeout 30 --output 
 python scripts/make_report_figures.py benchmark/results/report/summary.csv benchmark/results/report/figures
 ```
 
+Cost of classifying every face-down cell at each step compared with stopping at the first forced cell, on the same puzzles (deterministic counters, median DPLL time):
+
+```bash
+python scripts/compare_strategies.py --repeats 5
+```
+
 Column definitions are in `benchmark/README.md`.
 
 ## Puzzle file format
@@ -103,7 +109,7 @@ A puzzle is a JSON object. Characters may be listed in any order; display names 
 |---|---|---|
 | `FACT` | `cell`, `status` | that cell has that status |
 | `SAME`, `DIFFERENT` | `a`, `b` | two distinct cells have the same / different status |
-| `EXACTLY`, `AT_LEAST`, `AT_MOST` | `k`, `region` | number of criminals in the region, `0 <= k <= |region|` |
+| `EXACTLY`, `AT_LEAST`, `AT_MOST` | `k`, `region` | number of criminals in the region, with `k` between 0 and the region size |
 | `PARITY` (extension) | `parity` (`EVEN` or `ODD`), `region` | parity of the number of criminals in the region |
 | `COMPARE` (extension) | `relation` (`MORE`, `FEWER` or `EQUAL`), `left`, `right` | compares the criminal counts of two regions |
 
