@@ -1,4 +1,4 @@
-"""Guards the dependency rules from AGENTS.md by inspecting import statements."""
+"""Guards the project's dependency rules by inspecting import statements."""
 
 import ast
 from pathlib import Path
@@ -60,7 +60,7 @@ def test_engine_secrets_are_not_read_from_outside(path):
             assert node.attr != "_puzzle", f"{path.name}:{node.lineno} reads engine._puzzle"
 
 
-# The main algorithms must be written by hand (spec section 4, AGENTS.md).
+# The main algorithms must be written by hand (project requirement, spec section 4).
 FORBIDDEN_LIBRARIES = {
     "pysat", "pycosat", "z3", "sympy", "aima", "networkx", "ortools", "pyeda",
     "pulp", "cvxpy", "satispy", "pycryptosat", "dd",
